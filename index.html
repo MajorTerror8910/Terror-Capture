@@ -3,151 +3,239 @@
 <html lang="en">
 
 <head>
-    <!-- Defines the character encoding so text displays correctly -->
+    <!-- Character encoding -->
     <meta charset="UTF-8">
 
-    <!-- Makes the website adapt to mobile phones and computers -->
+    <!-- Mobile and desktop responsiveness -->
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <!-- Description shown to search engines -->
-    <meta name="description" content="Terror Capture - Audio recording, voice capture and media management by Terror Studio.">
+    <!-- Search engine description -->
+    <meta name="description" content="Terror Capture by Terror Studio. Audio recording, voice capture, media management and AI interaction.">
 
-    <!-- Website tab title -->
+    <!-- Browser tab title -->
     <title>Terror Capture | Terror Studio</title>
 
-    <!-- Connects our external CSS design file -->
+    <!-- External CSS stylesheet -->
     <link rel="stylesheet" href="CSS/style.css">
 </head>
 
 <body>
 
-    <!-- HEADER: Main branding area -->
+    <!-- =================================
+         HEADER
+         Main project branding
+         ================================= -->
+
     <header>
         <h1>TERROR CAPTURE</h1>
         <p>A Terror Studio Technology Project</p>
     </header>
 
-    <!-- MAIN: Contains the main application content -->
+
+    <!-- =================================
+         MAIN APPLICATION CONTENT
+         ================================= -->
+
     <main>
 
         <!-- WELCOME SECTION -->
+
         <section class="welcome">
+
             <h2>Capture Your World.</h2>
 
             <p>
                 Your hub for audio recording, voice capture,
                 media management and AI interaction.
             </p>
+
         </section>
 
-        <!-- AUDIO RECORDING FEATURE -->
+
+        <!-- =================================
+             PROJECT FEATURES
+             ================================= -->
+
+        <!-- AUDIO CAPTURE -->
+
         <section class="feature">
+
             <h2>Audio Capture</h2>
+
             <p>Record, play and organise your audio.</p>
-            <span class="status">Coming Soon</span>
+
+            <span class="status">
+                Recorder Interface Added
+            </span>
+
         </section>
 
-        <!-- PHONE TO COMPUTER MICROPHONE -->
+
+        <!-- VOICELINK -->
+
         <section class="feature">
+
             <h2>VoiceLink</h2>
-            <p>Connect your phone as a wireless microphone for your PC.</p>
-            <span class="status">Coming Soon</span>
+
+            <p>
+                Connect your phone as a wireless
+                microphone for your PC.
+            </p>
+
+            <span class="status">
+                Coming Soon
+            </span>
+
         </section>
 
-        <!-- AI VOICE INTERACTION -->
+
+        <!-- AI VOICELINK -->
+
         <section class="feature">
+
             <h2>AI VoiceLink</h2>
-            <p>Use your voice to interact with AI tools.</p>
-            <span class="status">Coming Soon</span>
+
+            <p>
+                Use your voice to interact with
+                AI-powered tools.
+            </p>
+
+            <span class="status">
+                Coming Soon
+            </span>
+
         </section>
 
-        <!-- CAMERA AND FILE TRANSFER -->
+
+        <!-- CAMERALINK AND FILE TRANSFER -->
+
         <section class="feature">
+
             <h2>CameraLink & File Transfer</h2>
-            <p>Connect devices and transfer your media.</p>
-            <span class="status">Coming Soon</span>
+
+            <p>
+                Connect devices and transfer your media.
+            </p>
+
+            <span class="status">
+                Coming Soon
+            </span>
+
         </section>
 
 
-<!-- =========================================
-     AUDIO RECORDER INTERFACE
-     This section creates the visible recorder.
-     JavaScript will control its buttons.
-     ========================================= -->
+        <!-- =================================
+             AUDIO RECORDER
+             JavaScript will control this section.
+             ================================= -->
 
-<section class="recorder panel">
+        <section class="recorder panel">
 
-    <!-- Recorder heading -->
-    <h2>Audio Recorder</h2>
+            <!-- Recorder heading -->
 
-    <p>Capture audio directly from your microphone.</p>
+            <h2>Audio Recorder</h2>
 
-    <!-- Recording status -->
-    <div id="recordingStatus" class="status">
-        Ready to record
-    </div>
+            <p>
+                Capture audio directly from your microphone.
+            </p>
 
-    <!-- Recording timer -->
-    <div id="recordingTimer" class="timer">
-        00:00
-    </div>
 
-    <!-- Recorder controls -->
-    <div class="recorder-controls">
+            <!-- Recording status -->
 
-        <!-- Starts microphone recording -->
-        <button
-            id="startRecording"
-            class="btn-primary"
-            type="button">
-            Start Recording
-        </button>
+            <div id="recordingStatus" class="status">
+                Ready to record
+            </div>
 
-        <!-- Pauses the current recording -->
-        <button
-            id="pauseRecording"
-            class="btn-secondary"
-            type="button"
-            disabled>
-            Pause
-        </button>
 
-        <!-- Stops the current recording -->
-        <button
-            id="stopRecording"
-            class="btn-accent"
-            type="button"
-            disabled>
-            Stop
-        </button>
+            <!-- Recording timer -->
 
-    </div>
+            <div id="recordingTimer" class="timer">
+                00:00
+            </div>
 
-    <!-- Audio playback appears here -->
-    <div id="recordingPlayback" class="playback">
 
-        <p>Your recording will appear here.</p>
+            <!-- Recording buttons -->
 
-    </div>
+            <div class="recorder-controls">
 
-</section>
+                <!-- Start recording button -->
 
+                <button
+                    id="startRecording"
+                    class="btn-primary"
+                    type="button">
+
+                    Start Recording
+
+                </button>
+
+
+                <!-- Pause recording button -->
+
+                <button
+                    id="pauseRecording"
+                    class="btn-secondary"
+                    type="button"
+                    disabled>
+
+                    Pause
+
+                </button>
+
+
+                <!-- Stop recording button -->
+
+                <button
+                    id="stopRecording"
+                    class="btn-accent"
+                    type="button"
+                    disabled>
+
+                    Stop
+
+                </button>
+
+            </div>
+
+
+            <!-- Audio playback area -->
+
+            <div id="recordingPlayback" class="playback">
+
+                <p>Your recording will appear here.</p>
+
+            </div>
+
+        </section>
 
     </main>
 
-    <!-- FOOTER: Project principles and ownership -->
+
+    <!-- =================================
+         FOOTER
+         Ownership and project principles
+         ================================= -->
+
     <footer>
+
         <p>
             BUILD IT. UNDERSTAND IT. OWN IT.
             PROTECT IT. FIX WHAT'S BROKEN. MONETIZE IT.
         </p>
 
-        <p>© 2026 Terror Studio. All rights reserved.</p>
+        <p>
+            © 2026 Terror Studio. All rights reserved.
+        </p>
+
     </footer>
 
-    <!-- Connects our external JavaScript application file -->
+
+    <!-- =================================
+         JAVASCRIPT APPLICATION CONNECTION
+         ================================= -->
+
     <script src="JS/app.js"></script>
 
 </body>
-</html>
 
+</html>
