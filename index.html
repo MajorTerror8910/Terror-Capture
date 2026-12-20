@@ -68,6 +68,71 @@
             <span class="status">Coming Soon</span>
         </section>
 
+
+<!-- =========================================
+     AUDIO RECORDER INTERFACE
+     This section creates the visible recorder.
+     JavaScript will control its buttons.
+     ========================================= -->
+
+<section class="recorder panel">
+
+    <!-- Recorder heading -->
+    <h2>Audio Recorder</h2>
+
+    <p>Capture audio directly from your microphone.</p>
+
+    <!-- Recording status -->
+    <div id="recordingStatus" class="status">
+        Ready to record
+    </div>
+
+    <!-- Recording timer -->
+    <div id="recordingTimer" class="timer">
+        00:00
+    </div>
+
+    <!-- Recorder controls -->
+    <div class="recorder-controls">
+
+        <!-- Starts microphone recording -->
+        <button
+            id="startRecording"
+            class="btn-primary"
+            type="button">
+            Start Recording
+        </button>
+
+        <!-- Pauses the current recording -->
+        <button
+            id="pauseRecording"
+            class="btn-secondary"
+            type="button"
+            disabled>
+            Pause
+        </button>
+
+        <!-- Stops the current recording -->
+        <button
+            id="stopRecording"
+            class="btn-accent"
+            type="button"
+            disabled>
+            Stop
+        </button>
+
+    </div>
+
+    <!-- Audio playback appears here -->
+    <div id="recordingPlayback" class="playback">
+
+        <p>Your recording will appear here.</p>
+
+    </div>
+
+</section>
+
+
     </main>
 
     <!-- FOOTER: Project principles and ownership -->
