@@ -1,149 +1,87 @@
 
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- Defines the character encoding so text displays correctly -->
+    <meta charset="UTF-8">
 
-  <title>Terror Capture | Terror Studio</title>
+    <!-- Makes the website adapt to mobile phones and computers -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-  <style>
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
+    <!-- Description shown to search engines -->
+    <meta name="description" content="Terror Capture - Audio recording, voice capture and media management by Terror Studio.">
 
-    body {
-      font-family: Arial, sans-serif;
-      background: #101010;
-      color: #ffffff;
-      min-height: 100vh;
-    }
+    <!-- Website tab title -->
+    <title>Terror Capture | Terror Studio</title>
 
-    header {
-      padding: 22px;
-      background: #1b1b1b;
-      border-bottom: 2px solid #c00000;
-      text-align: center;
-    }
-
-    header h1 {
-      color: #ff3030;
-      letter-spacing: 2px;
-    }
-
-    header p {
-      color: #aaa;
-      margin-top: 8px;
-      font-size: 13px;
-    }
-
-    main {
-      max-width: 700px;
-      margin: 35px auto;
-      padding: 20px;
-    }
-
-    .welcome {
-      text-align: center;
-      margin-bottom: 30px;
-    }
-
-    .welcome h2 {
-      margin-bottom: 10px;
-    }
-
-    .welcome p {
-      color: #aaa;
-      line-height: 1.6;
-    }
-
-    .panel {
-      background: #1b1b1b;
-      border: 1px solid #333;
-      border-radius: 12px;
-      padding: 22px;
-      margin-bottom: 20px;
-    }
-
-    .panel h3 {
-      margin-bottom: 12px;
-      color: #ff3030;
-    }
-
-    .panel p {
-      color: #bbb;
-      line-height: 1.6;
-    }
-
-    .status {
-      display: inline-block;
-      margin-top: 15px;
-      padding: 7px 12px;
-      background: #242424;
-      border-radius: 20px;
-      color: #ff5555;
-      font-size: 12px;
-    }
-
-    footer {
-      text-align: center;
-      padding: 25px;
-      color: #777;
-      font-size: 12px;
-    }
-  </style>
+    <!-- Connects our external CSS design file -->
+    <link rel="stylesheet" href="CSS/style.css">
 </head>
 
 <body>
 
-  <header>
-    <h1>TERROR CAPTURE</h1>
-    <p>A Terror Studio Technology Project</p>
-  </header>
+    <!-- HEADER: Main branding area -->
+    <header>
+        <h1>TERROR CAPTURE</h1>
+        <p>A Terror Studio Technology Project</p>
+    </header>
 
-  <main>
+    <!-- MAIN: Contains the main application content -->
+    <main>
 
-    <section class="welcome">
-      <h2>Capture Your World.</h2>
-      <p>
-        Your future hub for audio recording, voice capture,
-        media management and AI interaction.
-      </p>
-    </section>
+        <!-- WELCOME SECTION -->
+        <section class="welcome">
+            <h2>Capture Your World.</h2>
 
-    <section class="panel">
-      <h3>Audio Capture</h3>
-      <p>Record, manage and organise your audio.</p>
-      <span class="status">Coming Soon</span>
-    </section>
+            <p>
+                Your hub for audio recording, voice capture,
+                media management and AI interaction.
+            </p>
+        </section>
 
-    <section class="panel">
-      <h3>VoiceLink</h3>
-      <p>Connect your phone as a wireless microphone for your PC.</p>
-      <span class="status">Coming Soon</span>
-    </section>
+        <!-- AUDIO RECORDING FEATURE -->
+        <section class="feature">
+            <h2>Audio Capture</h2>
+            <p>Record, play and organise your audio.</p>
+            <span class="status">Coming Soon</span>
+        </section>
 
-    <section class="panel">
-      <h3>AI VoiceLink</h3>
-      <p>Connect your voice to future AI-powered tools.</p>
-      <span class="status">Coming Soon</span>
-    </section>
+        <!-- PHONE TO COMPUTER MICROPHONE -->
+        <section class="feature">
+            <h2>VoiceLink</h2>
+            <p>Connect your phone as a wireless microphone for your PC.</p>
+            <span class="status">Coming Soon</span>
+        </section>
 
-    <section class="panel">
-      <h3>CameraLink & File Transfer</h3>
-      <p>Connect devices and move your media between them.</p>
-      <span class="status">Coming Soon</span>
-    </section>
+        <!-- AI VOICE INTERACTION -->
+        <section class="feature">
+            <h2>AI VoiceLink</h2>
+            <p>Use your voice to interact with AI tools.</p>
+            <span class="status">Coming Soon</span>
+        </section>
 
-  </main>
+        <!-- CAMERA AND FILE TRANSFER -->
+        <section class="feature">
+            <h2>CameraLink & File Transfer</h2>
+            <p>Connect devices and transfer your media.</p>
+            <span class="status">Coming Soon</span>
+        </section>
 
-  <footer>
-    BUILD IT. OWN IT. PROTECT IT. MONETIZE IT.
-    <br><br>
-    © 2026 Terror Studio
-  </footer>
+    </main>
+
+    <!-- FOOTER: Project principles and ownership -->
+    <footer>
+        <p>
+            BUILD IT. UNDERSTAND IT. OWN IT.
+            PROTECT IT. FIX WHAT'S BROKEN. MONETIZE IT.
+        </p>
+
+        <p>© 2026 Terror Studio. All rights reserved.</p>
+    </footer>
+
+    <!-- Connects our external JavaScript application file -->
+    <script src="JS/app.js"></script>
 
 </body>
 </html>
