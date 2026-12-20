@@ -1,18 +1,17 @@
 
 /* ==================================================
    TERROR CAPTURE
-   Main Application Stylesheet
+   MAIN APPLICATION STYLESHEET
 
    Owner: Terror Studio
+   Version: 0.2.0
 
-   BRAND PRINCIPLES:
    BUILD IT.
    UNDERSTAND IT.
    OWN IT.
    PROTECT IT.
    FIX WHAT'S BROKEN.
    MONETIZE IT.
-
    ================================================== */
 
 
@@ -21,34 +20,32 @@
    ================================================== */
 
 /*
-   CSS variables store reusable values.
-   Change a colour here to update it throughout
-   the application.
+   CSS variables store reusable design values.
+   Change colours here to update the entire application.
 */
 
 :root {
 
-    /* Main brand colours */
+    /* Brand identity */
     --color-black: #101010;
     --color-red: #C00000;
     --color-white: #FFFFFF;
     --color-silver: #A6A6A6;
     --color-orange: #FF8C00;
 
-    /* Background colours */
+    /* Backgrounds */
     --background-main: #101010;
     --background-panel: #1B1B1B;
     --background-card: #242424;
     --background-hover: #303030;
 
-    /* Text colours */
+    /* Text */
     --text-primary: #FFFFFF;
     --text-secondary: #BBBBBB;
     --text-muted: #888888;
 
     /* Borders */
     --border-color: #383838;
-    --border-red: #C00000;
 
     /* Status colours */
     --status-success: #28A745;
@@ -56,31 +53,32 @@
     --status-error: #E53935;
     --status-info: #2196F3;
 
-    /* Reusable design values */
+    /* Design measurements */
     --radius-small: 6px;
     --radius-medium: 12px;
     --radius-large: 18px;
 
+    /* Shadows and transitions */
     --shadow-card: 0 4px 15px rgba(0, 0, 0, 0.35);
-
     --transition-speed: 0.25s;
 }
 
 
 /* ==================================================
-   2. RESET AND GLOBAL SETTINGS
+   2. GLOBAL SETTINGS
    ================================================== */
 
-/* Apply consistent sizing to every element */
+/* Make element sizing predictable */
 * {
     box-sizing: border-box;
 }
 
-/* Remove default browser spacing */
+/* Smooth movement when navigating the page */
 html {
     scroll-behavior: smooth;
 }
 
+/* Main website settings */
 body {
     margin: 0;
     padding: 0;
@@ -95,14 +93,11 @@ body {
 
 
 /* ==================================================
-   3. HEADINGS AND TEXT
+   3. TEXT AND HEADINGS
    ================================================== */
 
 h1, h2, h3, h4, h5, h6 {
     line-height: 1.3;
-}
-
-h1, h2, h3 {
     color: var(--text-primary);
 }
 
@@ -132,7 +127,6 @@ header {
     border-bottom: 3px solid var(--color-red);
 
     text-align: center;
-
     padding: 25px 15px;
 }
 
@@ -147,14 +141,13 @@ header h1 {
 
 header p {
     color: var(--color-silver);
-
     font-size: 14px;
     margin-bottom: 0;
 }
 
 
 /* ==================================================
-   5. MAIN CONTENT AREA
+   5. MAIN CONTENT
    ================================================== */
 
 main {
@@ -173,13 +166,11 @@ main {
     text-align: center;
 
     padding: 25px 10px;
-
     margin-bottom: 25px;
 }
 
 .welcome h2 {
     color: var(--color-white);
-
     font-size: 30px;
 
     margin-bottom: 10px;
@@ -189,7 +180,6 @@ main {
     color: var(--color-silver);
 
     max-width: 600px;
-
     margin: 0 auto;
 }
 
@@ -207,7 +197,6 @@ main {
     border-radius: var(--radius-medium);
 
     padding: 22px;
-
     margin-bottom: 20px;
 
     box-shadow: var(--shadow-card);
@@ -218,7 +207,7 @@ main {
         background-color var(--transition-speed);
 }
 
-/* Small hover effect for devices with a mouse */
+/* Mouse hover effect */
 .feature:hover {
     background-color: var(--background-card);
 
@@ -259,18 +248,25 @@ main {
     font-weight: bold;
 }
 
-/* Success status */
+/* Successful operation */
 .status.success {
     background-color: #17301F;
     color: #70E090;
     border-color: var(--status-success);
 }
 
-/* Warning status */
+/* Warning state */
 .status.warning {
     background-color: #352817;
     color: #FFC266;
     border-color: var(--status-warning);
+}
+
+/* Active recording state */
+.status.recording {
+    background-color: #400000;
+    color: #FFFFFF;
+    border-color: #FF3030;
 }
 
 
@@ -315,7 +311,7 @@ button {
     background-color: var(--color-white);
 }
 
-/* Orange highlight button */
+/* Orange accent button */
 .btn-accent {
     background-color: var(--color-orange);
     color: var(--color-black);
@@ -325,9 +321,140 @@ button {
     background-color: #FFA733;
 }
 
+/* Disabled buttons */
+button:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+    transform: none;
+}
+
 
 /* ==================================================
-   10. FORM ELEMENTS
+   10. AUDIO RECORDER PANEL
+   ================================================== */
+
+/*
+   This section styles the actual recorder interface
+   that we added to index.html.
+*/
+
+.recorder {
+    background-color: var(--background-panel);
+
+    border: 1px solid var(--border-color);
+    border-top: 3px solid var(--color-red);
+
+    border-radius: var(--radius-large);
+
+    padding: 25px;
+
+    margin-top: 35px;
+    margin-bottom: 30px;
+
+    box-shadow: var(--shadow-card);
+}
+
+/* Recorder heading */
+.recorder h2 {
+    color: var(--color-white);
+
+    font-size: 24px;
+    margin-top: 0;
+}
+
+/* Recorder description */
+.recorder > p {
+    color: var(--text-secondary);
+}
+
+
+/* ==================================================
+   11. RECORDING TIMER
+   ================================================== */
+
+/*
+   A large digital-style timer.
+   JavaScript will update the displayed time.
+*/
+
+.timer {
+    background-color: var(--background-main);
+
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-medium);
+
+    color: var(--color-orange);
+
+    font-family: monospace;
+    font-size: 42px;
+    font-weight: bold;
+
+    text-align: center;
+
+    padding: 20px;
+    margin: 20px 0;
+
+    letter-spacing: 4px;
+}
+
+
+/* ==================================================
+   12. RECORDER CONTROLS
+   ================================================== */
+
+/*
+   Flexbox arranges the recorder buttons in a row.
+   They can wrap when there is not enough space.
+*/
+
+.recorder-controls {
+    display: flex;
+
+    flex-wrap: wrap;
+    gap: 12px;
+
+    justify-content: center;
+
+    margin: 20px 0;
+}
+
+/* Individual recorder buttons */
+.recorder-controls button {
+    flex: 1;
+    min-width: 120px;
+}
+
+
+/* ==================================================
+   13. AUDIO PLAYBACK AREA
+   ================================================== */
+
+.playback {
+    background-color: var(--background-card);
+
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-medium);
+
+    padding: 18px;
+
+    margin-top: 20px;
+}
+
+/* Playback description */
+.playback p {
+    color: var(--text-muted);
+    font-size: 13px;
+}
+
+/* Audio player fills its available space */
+.playback audio {
+    width: 100%;
+    margin-top: 10px;
+}
+
+
+/* ==================================================
+   14. FORM ELEMENTS
    ================================================== */
 
 input,
@@ -347,7 +474,7 @@ select {
     font-size: 14px;
 }
 
-/* Highlight a selected form field */
+/* Highlight selected fields */
 input:focus,
 textarea:focus,
 select:focus {
@@ -360,7 +487,7 @@ select:focus {
 
 
 /* ==================================================
-   11. PANELS AND CONTAINERS
+   15. GENERAL PANELS
    ================================================== */
 
 .panel {
@@ -370,13 +497,12 @@ select:focus {
     border-radius: var(--radius-medium);
 
     padding: 20px;
-
     margin-bottom: 20px;
 }
 
 
 /* ==================================================
-   12. FOOTER
+   16. FOOTER
    ================================================== */
 
 footer {
@@ -387,28 +513,29 @@ footer {
     text-align: center;
 
     padding: 25px 15px;
-
     margin-top: 40px;
 }
 
 footer p {
     color: var(--color-silver);
-
     font-size: 12px;
 }
 
 
 /* ==================================================
-   13. SELECTION AND SCROLLBAR
+   17. TEXT SELECTION
    ================================================== */
 
-/* Colour of text selected by the user */
 ::selection {
     background-color: var(--color-red);
     color: var(--color-white);
 }
 
-/* Browser scrollbar */
+
+/* ==================================================
+   18. SCROLLBAR
+   ================================================== */
+
 ::-webkit-scrollbar {
     width: 8px;
 }
@@ -424,12 +551,12 @@ footer p {
 
 
 /* ==================================================
-   14. MOBILE RESPONSIVENESS
+   19. MOBILE RESPONSIVENESS
    ================================================== */
 
 /*
-   These rules apply when the screen is 600px
-   wide or smaller, such as a mobile phone.
+   Adjust the application for smaller screens.
+   This is especially important for phone users.
 */
 
 @media (max-width: 600px) {
@@ -456,7 +583,20 @@ footer p {
         padding: 17px;
     }
 
-    button {
+    .recorder {
+        padding: 18px;
+    }
+
+    .timer {
+        font-size: 34px;
+    }
+
+    /* Stack buttons vertically on small screens */
+    .recorder-controls {
+        flex-direction: column;
+    }
+
+    .recorder-controls button {
         width: 100%;
     }
 
@@ -464,10 +604,10 @@ footer p {
 
 
 /* ==================================================
-   15. ACCESSIBILITY
+   20. ACCESSIBILITY
    ================================================== */
 
-/* Make keyboard navigation visible */
+/* Visible keyboard focus */
 button:focus-visible,
 a:focus-visible,
 input:focus-visible,
@@ -477,7 +617,7 @@ select:focus-visible {
     outline-offset: 3px;
 }
 
-/* Respect users who prefer reduced motion */
+/* Respect reduced-motion preferences */
 @media (prefers-reduced-motion: reduce) {
 
     *,
@@ -493,6 +633,4 @@ select:focus-visible {
 
 /* ==================================================
    END OF TERROR CAPTURE STYLESHEET
-   BUILD IT. UNDERSTAND IT. OWN IT.
-   PROTECT IT. FIX WHAT'S BROKEN. MONETIZE IT.
    ================================================== */
