@@ -4,7 +4,7 @@
    MAIN APPLICATION STYLESHEET
 
    Owner: Terror Studio
-   Version: 0.2.0
+   Version: 0.3.0
 
    BUILD IT.
    UNDERSTAND IT.
@@ -21,7 +21,7 @@
 
 /*
    CSS variables store reusable design values.
-   Change colours here to update the entire application.
+   Change colours here to update the application.
 */
 
 :root {
@@ -53,7 +53,7 @@
     --status-error: #E53935;
     --status-info: #2196F3;
 
-    /* Design measurements */
+    /* Rounded corners */
     --radius-small: 6px;
     --radius-medium: 12px;
     --radius-large: 18px;
@@ -61,6 +61,9 @@
     /* Shadows and transitions */
     --shadow-card: 0 4px 15px rgba(0, 0, 0, 0.35);
     --transition-speed: 0.25s;
+
+    /* Layout */
+    --content-width: 850px;
 }
 
 
@@ -73,7 +76,7 @@
     box-sizing: border-box;
 }
 
-/* Smooth movement when navigating the page */
+/* Smooth navigation */
 html {
     scroll-behavior: smooth;
 }
@@ -82,6 +85,8 @@ html {
 body {
     margin: 0;
     padding: 0;
+
+    min-width: 320px;
 
     font-family: Arial, Helvetica, sans-serif;
 
@@ -109,11 +114,28 @@ a {
     color: var(--color-orange);
     text-decoration: none;
 
+    overflow-wrap: anywhere;
+
     transition: color var(--transition-speed);
 }
 
 a:hover {
     color: var(--color-white);
+}
+
+ul {
+    color: var(--text-secondary);
+    padding-left: 22px;
+}
+
+li {
+    margin-bottom: 8px;
+}
+
+address {
+    color: var(--text-secondary);
+    font-style: normal;
+    line-height: 1.8;
 }
 
 
@@ -152,7 +174,7 @@ header p {
 
 main {
     width: 90%;
-    max-width: 850px;
+    max-width: var(--content-width);
 
     margin: 35px auto;
 }
@@ -262,10 +284,10 @@ main {
     border-color: var(--status-warning);
 }
 
-/* Active recording state */
+/* Active recording */
 .status.recording {
     background-color: #400000;
-    color: #FFFFFF;
+    color: var(--color-white);
     border-color: #FF3030;
 }
 
@@ -277,6 +299,8 @@ main {
 button {
     font-family: inherit;
     font-size: 14px;
+
+    min-height: 44px;
 
     cursor: pointer;
 
@@ -296,7 +320,7 @@ button {
     color: var(--color-white);
 }
 
-.btn-primary:hover {
+.btn-primary:hover:not(:disabled) {
     background-color: #E00000;
     transform: translateY(-2px);
 }
@@ -307,7 +331,7 @@ button {
     color: var(--color-black);
 }
 
-.btn-secondary:hover {
+.btn-secondary:hover:not(:disabled) {
     background-color: var(--color-white);
 }
 
@@ -317,7 +341,7 @@ button {
     color: var(--color-black);
 }
 
-.btn-accent:hover {
+.btn-accent:hover:not(:disabled) {
     background-color: #FFA733;
 }
 
@@ -332,11 +356,6 @@ button:disabled {
 /* ==================================================
    10. AUDIO RECORDER PANEL
    ================================================== */
-
-/*
-   This section styles the actual recorder interface
-   that we added to index.html.
-*/
 
 .recorder {
     background-color: var(--background-panel);
@@ -354,7 +373,6 @@ button:disabled {
     box-shadow: var(--shadow-card);
 }
 
-/* Recorder heading */
 .recorder h2 {
     color: var(--color-white);
 
@@ -362,7 +380,6 @@ button:disabled {
     margin-top: 0;
 }
 
-/* Recorder description */
 .recorder > p {
     color: var(--text-secondary);
 }
@@ -371,11 +388,6 @@ button:disabled {
 /* ==================================================
    11. RECORDING TIMER
    ================================================== */
-
-/*
-   A large digital-style timer.
-   JavaScript will update the displayed time.
-*/
 
 .timer {
     background-color: var(--background-main);
@@ -402,11 +414,6 @@ button:disabled {
    12. RECORDER CONTROLS
    ================================================== */
 
-/*
-   Flexbox arranges the recorder buttons in a row.
-   They can wrap when there is not enough space.
-*/
-
 .recorder-controls {
     display: flex;
 
@@ -418,7 +425,6 @@ button:disabled {
     margin: 20px 0;
 }
 
-/* Individual recorder buttons */
 .recorder-controls button {
     flex: 1;
     min-width: 120px;
@@ -440,14 +446,13 @@ button:disabled {
     margin-top: 20px;
 }
 
-/* Playback description */
 .playback p {
     color: var(--text-muted);
     font-size: 13px;
 }
 
-/* Audio player fills its available space */
 .playback audio {
+    display: block;
     width: 100%;
     margin-top: 10px;
 }
@@ -474,7 +479,6 @@ select {
     font-size: 14px;
 }
 
-/* Highlight selected fields */
 input:focus,
 textarea:focus,
 select:focus {
@@ -500,9 +504,100 @@ select:focus {
     margin-bottom: 20px;
 }
 
+.panel h2 {
+    color: var(--color-red);
+
+    margin-top: 0;
+    margin-bottom: 15px;
+}
+
+.panel h3 {
+    color: var(--color-orange);
+
+    font-size: 17px;
+    margin-top: 24px;
+    margin-bottom: 10px;
+}
+
+/* Keep sections visible when using anchor navigation */
+#about,
+#contact {
+    scroll-margin-top: 20px;
+}
+
 
 /* ==================================================
-   16. FOOTER
+   16. ABOUT AND OWNERSHIP SECTION
+   ================================================== */
+
+/*
+   Styles the founder information,
+   business structure and location.
+*/
+
+#about {
+    border-top: 3px solid var(--color-red);
+}
+
+#about p {
+    line-height: 1.8;
+}
+
+#about ul {
+    line-height: 1.8;
+}
+
+
+/* ==================================================
+   17. CONTACT SECTION
+   ================================================== */
+
+/*
+   Styles the separate Black Terror
+   and Terror Studio contact information.
+*/
+
+#contact {
+    border-top: 3px solid var(--color-orange);
+}
+
+/* Individual contact blocks */
+.contact-item {
+    background-color: var(--background-card);
+
+    border: 1px solid var(--border-color);
+    border-left: 3px solid var(--color-red);
+
+    border-radius: var(--radius-small);
+
+    padding: 15px;
+    margin-top: 15px;
+}
+
+.contact-item h3 {
+    color: var(--color-white);
+
+    margin-top: 0;
+    margin-bottom: 8px;
+}
+
+.contact-item p {
+    margin: 8px 0;
+    overflow-wrap: anywhere;
+}
+
+.contact-item a {
+    color: var(--color-orange);
+    font-weight: bold;
+}
+
+.contact-item a:hover {
+    color: var(--color-white);
+}
+
+
+/* ==================================================
+   18. FOOTER
    ================================================== */
 
 footer {
@@ -523,7 +618,7 @@ footer p {
 
 
 /* ==================================================
-   17. TEXT SELECTION
+   19. TEXT SELECTION
    ================================================== */
 
 ::selection {
@@ -533,7 +628,7 @@ footer p {
 
 
 /* ==================================================
-   18. SCROLLBAR
+   20. SCROLLBAR
    ================================================== */
 
 ::-webkit-scrollbar {
@@ -551,12 +646,13 @@ footer p {
 
 
 /* ==================================================
-   19. MOBILE RESPONSIVENESS
+   21. MOBILE RESPONSIVENESS
    ================================================== */
 
 /*
    Adjust the application for smaller screens.
-   This is especially important for phone users.
+   Important for GitHub Mobile development
+   and visitors using smartphones.
 */
 
 @media (max-width: 600px) {
@@ -589,9 +685,10 @@ footer p {
 
     .timer {
         font-size: 34px;
+        letter-spacing: 3px;
     }
 
-    /* Stack buttons vertically on small screens */
+    /* Stack recorder buttons vertically */
     .recorder-controls {
         flex-direction: column;
     }
@@ -600,11 +697,20 @@ footer p {
         width: 100%;
     }
 
+    /* Contact information fits smaller screens */
+    .contact-item {
+        padding: 13px;
+    }
+
+    .panel {
+        padding: 17px;
+    }
+
 }
 
 
 /* ==================================================
-   20. ACCESSIBILITY
+   22. ACCESSIBILITY
    ================================================== */
 
 /* Visible keyboard focus */
@@ -633,5 +739,5 @@ select:focus-visible {
 
 /* ==================================================
    END OF TERROR CAPTURE STYLESHEET
+   VERSION 0.3.0
    ================================================== */
-
