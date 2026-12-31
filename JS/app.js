@@ -4,7 +4,7 @@
    MAIN JAVASCRIPT APPLICATION — AUDIO ENGINE
 
    Owner: Terror Studio
-   Version: 0.4.0
+   Version: 0.5.0
 
    BUILD IT.
    UNDERSTAND IT.
@@ -12,6 +12,14 @@
    PROTECT IT.
    FIX WHAT'S BROKEN.
    MONETIZE IT.
+
+   NEW IN VERSION 0.5.0:
+   1. Multiple saved recordings.
+   2. Recording names and timestamps.
+   3. Individual audio playback.
+   4. Individual recording downloads.
+   5. Delete individual recordings.
+   6. IndexedDB browser storage.
    ================================================== */
 
 
@@ -19,172 +27,122 @@
    1. APPLICATION CONFIGURATION
    ================================================== */
 
-/*
-   This object stores the main application information.
-
-   We can use it later for:
-   - Application settings.
-   - Version tracking.
-   - User preferences.
-   - Future application modules.
-*/
-
 const TerrorCapture = {
-
     name: "Terror Capture",
-
     owner: "Terror Studio",
-
-    version: "0.4.0",
-
+    version: "0.5.0",
     initialized: false
-
 };
 
 
 /* ==================================================
-   2. FIND HTML ELEMENTS
+   2. HTML ELEMENT CONNECTIONS
    ================================================== */
 
-/*
-   JavaScript needs to find the HTML elements
-   before it can control them.
+// These IDs must match the IDs in index.html.
 
-   IMPORTANT:
-   The IDs below must match index.html exactly.
-*/
+const recordingStatus = document.getElementById("recordingStatus");
+const recordingTimer = document.getElementById("recordingTimer");
 
-const startButton =
-    document.getElementById("startRecording");
+const startButton = document.getElementById("startRecording");
+const pauseButton = document.getElementById("pauseRecording");
+const stopButton = document.getElementById("stopRecording");
 
-const pauseButton =
-    document.getElementById("pauseRecording");
-
-const stopButton =
-    document.getElementById("stopRecording");
-
-const statusDisplay =
-    document.getElementById("recordingStatus");
-
-const timerDisplay =
-    document.getElementById("recordingTimer");
-
-const playbackArea =
-    document.getElementById("recordingPlayback");
+const playbackContainer = document.getElementById("recordingPlayback");
+const copyrightNotice = document.getElementById("copyrightNotice");
 
 
 /* ==================================================
    3. RECORDING VARIABLES
    ================================================== */
 
-/*
-   These variables store information while recording.
-
-   mediaRecorder:
-   Controls the actual recording process.
-
-   audioStream:
-   Holds the microphone connection.
-
-   audioChunks:
-   Stores pieces of recorded audio.
-
-   audioUrl:
-   Temporary address used for playback and download.
-
-   recordingElapsedMs:
-   Tracks accumulated recording time.
-
-   recordingStartedAt:
-   Records when the current recording interval began.
-*/
+// MediaRecorder controls the microphone recording.
 
 let mediaRecorder = null;
-
 let audioStream = null;
 
+// Stores audio data while recording is in progress.
 let audioChunks = [];
 
-let audioUrl = null;
-
-let recordingMimeType = "";
-
+// Tracks recording time, including paused sessions.
 let recordingElapsedMs = 0;
-
-let recordingStartedAt = null;
-
+let recordingStartedAt = 0;
 let recordingInterval = null;
 
+// Tracks recording errors and navigation cleanup.
 let recordingFailed = false;
+let isStoppingForNavigation = false;
+
+// Stores temporary playback URLs.
+let playbackUrls = [];
 
 
 /* ==================================================
-   4. RECORDING TIMER
+   4. DATABASE CONFIGURATION
    ================================================== */
 
-/*
-   We use performance.now() instead of simply
-   counting one second per interval.
+// IndexedDB saves recordings inside the browser.
+//
+// Important:
+// This is local browser storage, not cloud storage.
+// Recordings are not automatically shared across devices.
 
-   This helps the timer remain accurate when
-   mobile browsers temporarily slow down timers.
-*/
+const DATABASE_NAME = "TerrorCaptureDatabase";
+const DATABASE_VERSION = 1;
+const STORE_NAME = "recordings";
+
+let database = null;
 
 
-/* Calculate the actual elapsed recording time. */
+/* ==================================================
+   5. RECORDING TIMER
+   ================================================== */
 
-function getElapsedTime() {
+// Converts milliseconds into a readable timer.
+
+function formatTime(milliseconds) {
+
+    const totalSeconds = Math.floor(milliseconds / 1000);
+
+    const hours = Math.floor(totalSeconds / 3600);
+
+    const minutes = Math.floor((totalSeconds % 3600) / 60);
+
+    const seconds = totalSeconds % 60;
+
+    const formattedMinutes = String(minutes).padStart(2, "0");
+
+    const formattedSeconds = String(seconds).padStart(2, "0");
+
+    if (hours > 0) {
+
+        return `${String(hours).padStart(2, "0")}:${formattedMinutes}:${formattedSeconds}`;
+
+    }
+
+    return `${formattedMinutes}:${formattedSeconds}`;
+}
+
+
+// Updates the timer displayed on the page.
+
+function updateTimer() {
+
+    if (!recordingTimer) return;
 
     let elapsed = recordingElapsedMs;
 
-    if (recordingStartedAt !== null) {
+    if (mediaRecorder && mediaRecorder.state === "recording") {
 
         elapsed += performance.now() - recordingStartedAt;
 
     }
 
-    return elapsed;
-
+    recordingTimer.textContent = formatTime(elapsed);
 }
 
 
-/* Display elapsed time in MM:SS format. */
-
-function updateTimer() {
-
-    if (!timerDisplay) return;
-
-    const totalSeconds = Math.floor(
-        getElapsedTime() / 1000
-    );
-
-    const hours = Math.floor(totalSeconds / 3600);
-
-    const minutes = Math.floor(
-        (totalSeconds % 3600) / 60
-    );
-
-    const seconds = totalSeconds % 60;
-
-    if (hours > 0) {
-
-        timerDisplay.textContent =
-            String(hours).padStart(2, "0") + ":" +
-            String(minutes).padStart(2, "0") + ":" +
-            String(seconds).padStart(2, "0");
-
-    } else {
-
-        timerDisplay.textContent =
-            String(minutes).padStart(2, "0") + ":" +
-            String(seconds).padStart(2, "0");
-
-    }
-
-}
-
-
-/* Start or resume the timer. */
+// Starts the timer.
 
 function startTimer() {
 
@@ -192,29 +150,13 @@ function startTimer() {
 
     recordingStartedAt = performance.now();
 
-    recordingInterval = setInterval(() => {
-
-        updateTimer();
-
-    }, 250);
-
-    updateTimer();
-
+    recordingInterval = setInterval(updateTimer, 250);
 }
 
 
-/* Pause or stop the timer. */
+// Stops the timer and saves the elapsed time.
 
 function stopTimer() {
-
-    if (recordingStartedAt !== null) {
-
-        recordingElapsedMs +=
-            performance.now() - recordingStartedAt;
-
-        recordingStartedAt = null;
-
-    }
 
     if (recordingInterval !== null) {
 
@@ -224,12 +166,17 @@ function stopTimer() {
 
     }
 
-    updateTimer();
+    if (mediaRecorder && mediaRecorder.state === "recording") {
 
+        recordingElapsedMs += performance.now() - recordingStartedAt;
+
+    }
+
+    updateTimer();
 }
 
 
-/* Reset the timer for a new recording. */
+// Resets the timer to zero.
 
 function resetTimer() {
 
@@ -237,141 +184,84 @@ function resetTimer() {
 
     recordingElapsedMs = 0;
 
-    updateTimer();
+    recordingStartedAt = 0;
 
+    if (recordingTimer) {
+
+        recordingTimer.textContent = "00:00";
+
+    }
 }
 
 
 /* ==================================================
-   5. CHECK AUDIO SUPPORT
+   6. STATUS AND BUTTON CONTROLS
    ================================================== */
 
-/*
-   Before recording, check whether the browser supports:
+// Updates the recording status message.
 
-   1. Microphone access.
-   2. MediaRecorder.
-   3. A secure browsing environment.
+function updateStatus(message) {
 
-   Microphone access normally requires HTTPS.
-   Localhost is also treated as a secure environment.
-*/
+    if (recordingStatus) {
 
-function checkAudioSupport() {
+        recordingStatus.textContent = message;
 
-    const secureConnection =
-        window.isSecureContext !== false;
-
-    const microphoneAvailable =
-        !!(
-            navigator.mediaDevices &&
-            navigator.mediaDevices.getUserMedia
-        );
-
-    const recorderAvailable =
-        typeof window.MediaRecorder !== "undefined";
-
-    const audioSupported =
-        secureConnection &&
-        microphoneAvailable &&
-        recorderAvailable;
-
-    console.info(
-        "Audio recording support:",
-        audioSupported ? "Available" : "Not available"
-    );
-
-    return audioSupported;
-
+    }
 }
 
 
-/* ==================================================
-   6. UPDATE RECORDING STATUS
-   ================================================== */
+// Updates button availability.
 
-/*
-   One function controls the status message.
-
-   Examples:
-   Ready to record.
-   Requesting microphone permission.
-   Recording.
-   Recording paused.
-   Recording saved.
-   Recording error.
-*/
-
-function updateStatus(message, statusClass = "") {
-
-    if (!statusDisplay) return;
-
-    statusDisplay.textContent = message;
-
-    statusDisplay.className = statusClass
-        ? "status " + statusClass
-        : "status";
-
-}
-
-
-/* ==================================================
-   7. RELEASE MICROPHONE
-   ================================================== */
-
-/*
-   Microphones use media tracks.
-
-   When recording finishes, we stop those tracks.
-   This releases microphone access for other applications.
-*/
-
-function releaseMicrophone() {
-
-    if (!audioStream) return;
-
-    audioStream.getTracks().forEach(track => {
-
-        track.stop();
-
-    });
-
-    audioStream = null;
-
-}
-
-
-/* ==================================================
-   8. RESET RECORDING BUTTONS
-   ================================================== */
-
-/*
-   Return the buttons to their starting positions.
-
-   Start = enabled.
-   Pause = disabled.
-   Stop = disabled.
-*/
-
-function resetRecordingButtons() {
+function updateButtons(recording, paused = false) {
 
     if (startButton) {
 
-        startButton.disabled = false;
+        startButton.disabled = recording;
 
     }
 
     if (pauseButton) {
 
-        pauseButton.disabled = true;
+        pauseButton.disabled = !recording;
 
-        pauseButton.textContent = "Pause";
+        pauseButton.textContent = paused ? "Resume Recording" : "Pause Recording";
 
     }
 
     if (stopButton) {
 
-        stopButton.disabled = true;
+        stopButton.disabled = !recording;
+
+    }
+}
+
+
+// Restores the controls after recording ends.
+
+function resetRecordingButtons() {
+
+    updateButtons(false, false);
+
+}
+
+
+/* ==================================================
+   7. MICROPHONE CLEANUP
+   ================================================== */
+
+// Releases the microphone after recording.
+
+function releaseMicrophone() {
+
+    if (audioStream) {
+
+        audioStream.getTracks().forEach(track => {
+
+            track.stop();
+
+        });
+
+        audioStream = null;
 
     }
 
@@ -379,20 +269,64 @@ function resetRecordingButtons() {
 
 
 /* ==================================================
-   9. RECORDING FORMAT SELECTION
+   8. AUDIO SUPPORT CHECK
    ================================================== */
 
-/*
-   Different browsers support different audio formats.
+// Checks whether the browser supports audio recording.
 
-   Instead of assuming that every browser supports
-   WebM, we check which formats are available.
+function checkAudioSupport() {
 
-   The browser selects its default format if none
-   of these explicitly listed formats are supported.
-*/
+    if (!window.isSecureContext) {
+
+        updateStatus("Microphone access requires HTTPS or localhost.");
+
+        updateButtons(false);
+
+        return false;
+
+    }
+
+    if (!navigator.mediaDevices ||
+        !navigator.mediaDevices.getUserMedia) {
+
+        updateStatus("Microphone recording is not supported by this browser.");
+
+        updateButtons(false);
+
+        return false;
+
+    }
+
+    if (!window.MediaRecorder) {
+
+        updateStatus("This browser does not support audio recording.");
+
+        updateButtons(false);
+
+        return false;
+
+    }
+
+    updateStatus("Ready to record.");
+
+    return true;
+
+}
+
+
+/* ==================================================
+   9. AUDIO FORMAT SELECTION
+   ================================================== */
+
+// Finds a recording format supported by the browser.
 
 function getRecordingOptions() {
+
+    if (typeof MediaRecorder.isTypeSupported !== "function") {
+
+        return {};
+
+    }
 
     const formats = [
 
@@ -410,35 +344,23 @@ function getRecordingOptions() {
 
         if (MediaRecorder.isTypeSupported(format)) {
 
-            console.info("Selected audio format:", format);
-
-            return {
-                mimeType: format
-            };
+            return { mimeType: format };
 
         }
 
     }
 
-    console.info(
-        "Using browser's default recording format."
-    );
-
+    // Allow the browser to select its default format.
     return {};
 
 }
 
 
 /* ==================================================
-   10. RECORDING ERROR HANDLING
+   10. ERROR MESSAGES
    ================================================== */
 
-/*
-   Translate technical browser errors into
-   understandable messages.
-
-   This helps users understand what went wrong.
-*/
+// Converts common microphone errors into readable messages.
 
 function getRecordingErrorMessage(error) {
 
@@ -451,38 +373,22 @@ function getRecordingErrorMessage(error) {
     switch (error.name) {
 
         case "NotAllowedError":
-
-        case "PermissionDeniedError":
-
-            return "Microphone permission was denied. Allow microphone access in your browser.";
+            return "Microphone permission was denied.";
 
         case "NotFoundError":
-
-        case "DevicesNotFoundError":
-
-            return "No microphone was found on this device.";
+            return "No microphone was found.";
 
         case "NotReadableError":
-
-        case "TrackStartError":
-
-            return "The microphone may already be in use by another application.";
-
-        case "OverconstrainedError":
-
-            return "The microphone cannot meet the requested audio settings.";
+            return "The microphone is already being used.";
 
         case "SecurityError":
-
-            return "Microphone access requires a secure connection.";
+            return "Microphone access was blocked by the browser.";
 
         case "AbortError":
-
-            return "The microphone request was interrupted.";
+            return "Microphone access was interrupted.";
 
         default:
-
-            return "Recording failed. Please check your microphone and try again.";
+            return error.message || "Recording could not start.";
 
     }
 
@@ -490,119 +396,592 @@ function getRecordingErrorMessage(error) {
 
 
 /* ==================================================
-   11. START RECORDING
+   11. INDEXEDDB DATABASE
    ================================================== */
 
-/*
-   This function:
+// Opens the database and creates the recording storage area
+// when the database is first created.
 
-   1. Checks browser support.
-   2. Requests microphone permission.
-   3. Creates the recording engine.
-   4. Collects audio data.
-   5. Updates the interface.
-*/
+function openDatabase() {
 
-async function startRecording() {
+    return new Promise((resolve, reject) => {
 
-    if (!checkAudioSupport()) {
+        if (!window.indexedDB) {
 
-        updateStatus(
-            "Microphone recording requires browser support and a secure connection.",
-            "warning"
+            reject(new Error("IndexedDB is not supported by this browser."));
+
+            return;
+
+        }
+
+        const request = indexedDB.open(
+            DATABASE_NAME,
+            DATABASE_VERSION
         );
 
-        return;
+        request.onupgradeneeded = function (event) {
 
-    }
+            const db = event.target.result;
+
+            if (!db.objectStoreNames.contains(STORE_NAME)) {
+
+                const store = db.createObjectStore(STORE_NAME, {
+                    keyPath: "id",
+                    autoIncrement: true
+                });
+
+                store.createIndex("createdAt", "createdAt", {
+                    unique: false
+                });
+
+            }
+
+        };
+
+        request.onsuccess = function (event) {
+
+            database = event.target.result;
+
+            database.onversionchange = function () {
+
+                database.close();
+
+                database = null;
+
+            };
+
+            resolve(database);
+
+        };
+
+        request.onerror = function () {
+
+            reject(request.error || new Error("Database could not open."));
+
+        };
+
+    });
+
+}
 
 
-    /* Make sure the required HTML elements exist. */
+/* ==================================================
+   12. SAVE RECORDING TO DATABASE
+   ================================================== */
 
-    if (
-        !startButton ||
-        !pauseButton ||
-        !stopButton ||
-        !statusDisplay ||
-        !timerDisplay ||
-        !playbackArea
-    ) {
+// Stores the audio file and its information in IndexedDB.
 
-        console.error(
-            "Recorder HTML elements are missing."
+function saveRecordingToDatabase(recording) {
+
+    return new Promise((resolve, reject) => {
+
+        if (!database) {
+
+            reject(new Error("Recording database is unavailable."));
+
+            return;
+
+        }
+
+        const transaction = database.transaction(
+            STORE_NAME,
+            "readwrite"
         );
 
-        updateStatus(
-            "Recorder interface is incomplete.",
-            "warning"
+        const store = transaction.objectStore(STORE_NAME);
+
+        const request = store.add(recording);
+
+        request.onsuccess = function () {
+
+            resolve(request.result);
+
+        };
+
+        request.onerror = function () {
+
+            reject(request.error || new Error("Recording could not be saved."));
+
+        };
+
+    });
+
+}
+
+
+/* ==================================================
+   13. READ RECORDINGS FROM DATABASE
+   ================================================== */
+
+// Retrieves all saved recordings.
+
+function getSavedRecordings() {
+
+    return new Promise((resolve, reject) => {
+
+        if (!database) {
+
+            reject(new Error("Recording database is unavailable."));
+
+            return;
+
+        }
+
+        const transaction = database.transaction(
+            STORE_NAME,
+            "readonly"
         );
 
-        return;
+        const store = transaction.objectStore(STORE_NAME);
 
-    }
+        const request = store.getAll();
+
+        request.onsuccess = function () {
+
+            const recordings = request.result || [];
+
+            recordings.sort((a, b) => b.createdAt - a.createdAt);
+
+            resolve(recordings);
+
+        };
+
+        request.onerror = function () {
+
+            reject(request.error || new Error("Recordings could not load."));
+
+        };
+
+    });
+
+}
 
 
-    /* Prevent multiple simultaneous start requests. */
+/* ==================================================
+   14. DELETE RECORDING FROM DATABASE
+   ================================================== */
 
-    if (mediaRecorder || audioStream) {
+// Deletes one recording using its database ID.
 
-        return;
+function deleteRecordingFromDatabase(id) {
 
-    }
+    return new Promise((resolve, reject) => {
 
-    startButton.disabled = true;
+        if (!database) {
 
-    pauseButton.disabled = true;
+            reject(new Error("Recording database is unavailable."));
 
-    stopButton.disabled = true;
+            return;
 
-    updateStatus(
-        "Requesting microphone permission...",
-        "warning"
-    );
+        }
 
+        const transaction = database.transaction(
+            STORE_NAME,
+            "readwrite"
+        );
+
+        const store = transaction.objectStore(STORE_NAME);
+
+        const request = store.delete(id);
+
+        request.onsuccess = function () {
+
+            resolve();
+
+        };
+
+        request.onerror = function () {
+
+            reject(request.error || new Error("Recording could not be deleted."));
+
+        };
+
+    });
+
+}
+
+
+/* ==================================================
+   15. RECORDING FILE INFORMATION
+   ================================================== */
+
+// Creates a readable date and time for a recording.
+
+function formatRecordingDate(timestamp) {
+
+    return new Date(timestamp).toLocaleString();
+
+}
+
+
+// Determines a safe file extension from the audio format.
+
+function getFileExtension(mimeType) {
+
+    const type = (mimeType || "").toLowerCase();
+
+    if (type.includes("ogg")) return "ogg";
+
+    if (type.includes("mp4")) return "m4a";
+
+    if (type.includes("mpeg")) return "mp3";
+
+    if (type.includes("wav")) return "wav";
+
+    if (type.includes("webm")) return "webm";
+
+    return "audio";
+
+}
+
+
+// Creates a download-friendly filename.
+
+function createRecordingFilename(name, mimeType) {
+
+    const safeName = name
+        .trim()
+        .replace(/[^a-z0-9_-]/gi, "_")
+        .replace(/_+/g, "_")
+        .slice(0, 60) || "Terror_Capture_Recording";
+
+    const extension = getFileExtension(mimeType);
+
+    return `${safeName}.${extension}`;
+
+}
+
+
+/* ==================================================
+   16. TEMPORARY PLAYBACK URL MANAGEMENT
+   ================================================== */
+
+// Clears old playback URLs when the library is rebuilt.
+
+function clearPlaybackUrls() {
+
+    playbackUrls.forEach(url => {
+
+        URL.revokeObjectURL(url);
+
+    });
+
+    playbackUrls = [];
+
+}
+
+
+/* ==================================================
+   17. RECORDING LIBRARY DISPLAY
+   ================================================== */
+
+// Creates the recording library inside the existing
+// recordingPlayback HTML container.
+
+async function renderRecordingLibrary() {
+
+    if (!playbackContainer) return;
+
+    clearPlaybackUrls();
+
+    playbackContainer.innerHTML = "";
+
+    const heading = document.createElement("h3");
+
+    heading.textContent = "My Recordings";
+
+    playbackContainer.appendChild(heading);
 
     try {
 
-        /* REQUEST MICROPHONE ACCESS */
+        const recordings = await getSavedRecordings();
 
-        audioStream =
-            await navigator.mediaDevices.getUserMedia({
+        if (recordings.length === 0) {
 
-                audio: true
+            const emptyMessage = document.createElement("p");
+
+            emptyMessage.textContent = "No recordings saved yet.";
+
+            playbackContainer.appendChild(emptyMessage);
+
+            return;
+
+        }
+
+        recordings.forEach(recording => {
+
+            const card = document.createElement("article");
+
+            card.className = "recording-card";
+
+            const title = document.createElement("h4");
+
+            title.textContent = recording.name;
+
+            const date = document.createElement("p");
+
+            date.textContent = formatRecordingDate(recording.createdAt);
+
+            const duration = document.createElement("p");
+
+            duration.textContent = `Duration: ${formatTime(recording.duration)}`;
+
+            const audio = document.createElement("audio");
+
+            audio.controls = true;
+
+            audio.preload = "metadata";
+
+            const audioUrl = URL.createObjectURL(recording.blob);
+
+            playbackUrls.push(audioUrl);
+
+            audio.src = audioUrl;
+
+            const download = document.createElement("a");
+
+            download.className = "download-link";
+
+            download.textContent = "Download Recording";
+
+            download.href = audioUrl;
+
+            download.download = createRecordingFilename(
+                recording.name,
+                recording.mimeType
+            );
+
+            const deleteButton = document.createElement("button");
+
+            deleteButton.type = "button";
+
+            deleteButton.textContent = "Delete Recording";
+
+            deleteButton.addEventListener("click", async function () {
+
+                const confirmed = window.confirm(
+                    `Delete "${recording.name}" permanently from this browser?`
+                );
+
+                if (!confirmed) return;
+
+                try {
+
+                    await deleteRecordingFromDatabase(recording.id);
+
+                    updateStatus("Recording deleted.");
+
+                    await renderRecordingLibrary();
+
+                } catch (error) {
+
+                    console.error("Delete error:", error);
+
+                    updateStatus("Could not delete this recording.");
+
+                }
 
             });
 
+            card.appendChild(title);
 
-        /* CLEAR PREVIOUS RECORDING DATA */
+            card.appendChild(date);
+
+            card.appendChild(duration);
+
+            card.appendChild(audio);
+
+            card.appendChild(download);
+
+            card.appendChild(deleteButton);
+
+            playbackContainer.appendChild(card);
+
+        });
+
+    } catch (error) {
+
+        console.error("Library error:", error);
+
+        const errorMessage = document.createElement("p");
+
+        errorMessage.textContent = "Could not load your recordings.";
+
+        playbackContainer.appendChild(errorMessage);
+
+    }
+
+}
+
+
+/* ==================================================
+   18. RECORDING NAME INPUT
+   ================================================== */
+
+// Creates a name field for the next recording.
+
+function getRecordingName() {
+
+    const input = document.getElementById("recordingName");
+
+    if (input && input.value.trim()) {
+
+        return input.value.trim();
+
+    }
+
+    return `Terror Capture ${new Date().toLocaleString()}`;
+
+}
+
+
+// Adds a recording name input above the library.
+
+function createRecordingNameInput() {
+
+    if (!playbackContainer) return;
+
+    if (document.getElementById("recordingName")) return;
+
+    const label = document.createElement("label");
+
+    label.htmlFor = "recordingName";
+
+    label.textContent = "Recording name";
+
+    const input = document.createElement("input");
+
+    input.type = "text";
+
+    input.id = "recordingName";
+
+    input.placeholder = "Enter a name for your recording";
+
+    input.maxLength = 80;
+
+    input.autocomplete = "off";
+
+    playbackContainer.appendChild(label);
+
+    playbackContainer.appendChild(input);
+
+}
+
+
+/* ==================================================
+   19. SAVE FINISHED RECORDING
+   ================================================== */
+
+// Combines the recorded audio chunks into one audio file,
+// then saves the file and information in IndexedDB.
+
+async function saveFinishedRecording() {
+
+    if (recordingFailed || audioChunks.length === 0) {
 
         audioChunks = [];
 
+        return;
+
+    }
+
+    const mimeType =
+        (mediaRecorder && mediaRecorder.mimeType) ||
+        (audioChunks[0] && audioChunks[0].type) ||
+        "application/octet-stream";
+
+    const audioBlob = new Blob(audioChunks, {
+        type: mimeType
+    });
+
+    if (audioBlob.size === 0) {
+
+        updateStatus("Recording was empty and could not be saved.");
+
+        audioChunks = [];
+
+        return;
+
+    }
+
+    const recording = {
+
+        name: getRecordingName(),
+
+        blob: audioBlob,
+
+        mimeType: audioBlob.type || mimeType,
+
+        duration: recordingElapsedMs,
+
+        createdAt: Date.now(),
+
+        fileSize: audioBlob.size
+
+    };
+
+    try {
+
+        await saveRecordingToDatabase(recording);
+
+        updateStatus("Recording saved successfully.");
+
+        await renderRecordingLibrary();
+
+    } catch (error) {
+
+        console.error("Save error:", error);
+
+        updateStatus("Recording could not be saved. Check browser storage.");
+
+    }
+
+    audioChunks = [];
+
+}
+
+
+/* ==================================================
+   20. START RECORDING
+   ================================================== */
+
+// Requests microphone permission and starts recording.
+
+async function startRecording() {
+
+    if (!checkAudioSupport()) return;
+
+    if (!database) {
+
+        updateStatus("Recording storage is not ready.");
+
+        return;
+
+    }
+
+    try {
+
         recordingFailed = false;
 
-        recordingMimeType = "";
+        audioChunks = [];
 
         resetTimer();
 
+        updateButtons(true, false);
 
-        /* SELECT A SUPPORTED RECORDING FORMAT */
+        updateStatus("Requesting microphone access...");
 
-        const recordingOptions = getRecordingOptions();
+        audioStream = await navigator.mediaDevices.getUserMedia({
 
+            audio: true
 
-        /* CREATE THE AUDIO RECORDING ENGINE */
+        });
 
-        mediaRecorder = new MediaRecorder(
-            audioStream,
-            recordingOptions
-        );
+        const options = getRecordingOptions();
 
-        recordingMimeType = mediaRecorder.mimeType || "";
+        mediaRecorder = new MediaRecorder(audioStream, options);
 
-
-        /* COLLECT AUDIO DATA */
-
-        mediaRecorder.ondataavailable = (event) => {
+        mediaRecorder.ondataavailable = function (event) {
 
             if (event.data && event.data.size > 0) {
 
@@ -612,38 +991,13 @@ async function startRecording() {
 
         };
 
+        mediaRecorder.onerror = function (event) {
 
-        /* HANDLE RECORDING COMPLETION */
-
-        mediaRecorder.onstop = () => {
-
-            releaseMicrophone();
-
-            if (!recordingFailed) {
-
-                saveRecording();
-
-            } else {
-
-                audioChunks = [];
-
-            }
-
-            mediaRecorder = null;
-
-        };
-
-
-        /* HANDLE RECORDING ERRORS */
-
-        mediaRecorder.onerror = (event) => {
-
-            console.error(
-                "MediaRecorder error:",
-                event.error
-            );
+            console.error("MediaRecorder error:", event.error);
 
             recordingFailed = true;
+
+            updateStatus("Recording error. Your recording may not be saved.");
 
             stopTimer();
 
@@ -651,48 +1005,39 @@ async function startRecording() {
 
             resetRecordingButtons();
 
-            updateStatus(
-                getRecordingErrorMessage(event.error),
-                "warning"
-            );
+        };
+
+        mediaRecorder.onstop = async function () {
+
+            stopTimer();
+
+            releaseMicrophone();
+
+            resetRecordingButtons();
+
+            if (isStoppingForNavigation) {
+
+                audioChunks = [];
+
+                return;
+
+            }
+
+            await saveFinishedRecording();
+
+            mediaRecorder = null;
 
         };
 
-
-        /* START RECORDING */
-
-        mediaRecorder.start(1000);
-
-
-        /* UPDATE THE INTERFACE */
-
-        updateStatus(
-            "Recording...",
-            "recording"
-        );
-
-        pauseButton.disabled = false;
-
-        stopButton.disabled = false;
-
-        pauseButton.textContent = "Pause";
-
-
-        /* START THE TIMER */
+        mediaRecorder.start();
 
         startTimer();
 
-        console.info(
-            "Terror Capture recording started."
-        );
-
+        updateStatus("Recording in progress...");
 
     } catch (error) {
 
-        console.error(
-            "Recording startup error:",
-            error
-        );
+        console.error("Recording start error:", error);
 
         recordingFailed = true;
 
@@ -700,16 +1045,11 @@ async function startRecording() {
 
         releaseMicrophone();
 
-        mediaRecorder = null;
-
-        audioChunks = [];
-
         resetRecordingButtons();
 
-        updateStatus(
-            getRecordingErrorMessage(error),
-            "warning"
-        );
+        mediaRecorder = null;
+
+        updateStatus(getRecordingErrorMessage(error));
 
     }
 
@@ -717,24 +1057,14 @@ async function startRecording() {
 
 
 /* ==================================================
-   12. PAUSE AND RESUME RECORDING
+   21. PAUSE AND RESUME RECORDING
    ================================================== */
 
-/*
-   The same button handles two actions.
-
-   Recording = Pause.
-   Paused = Resume.
-
-   The timer also pauses and resumes with the recorder.
-*/
+// Pauses the current recording or resumes it.
 
 function pauseRecording() {
 
-    if (!mediaRecorder || !pauseButton) return;
-
-
-    /* PAUSE */
+    if (!mediaRecorder) return;
 
     if (mediaRecorder.state === "recording") {
 
@@ -742,34 +1072,23 @@ function pauseRecording() {
 
         stopTimer();
 
-        pauseButton.textContent = "Resume";
+        updateButtons(true, true);
 
-        updateStatus(
-            "Recording paused.",
-            "warning"
-        );
+        updateStatus("Recording paused.");
 
-        console.info("Recording paused.");
+        return;
 
     }
 
-
-    /* RESUME */
-
-    else if (mediaRecorder.state === "paused") {
+    if (mediaRecorder.state === "paused") {
 
         mediaRecorder.resume();
 
         startTimer();
 
-        pauseButton.textContent = "Pause";
+        updateButtons(true, false);
 
-        updateStatus(
-            "Recording...",
-            "recording"
-        );
-
-        console.info("Recording resumed.");
+        updateStatus("Recording resumed.");
 
     }
 
@@ -777,470 +1096,147 @@ function pauseRecording() {
 
 
 /* ==================================================
-   13. STOP RECORDING
+   22. STOP RECORDING
    ================================================== */
 
-/*
-   Stop audio capture.
-
-   The browser will finish delivering the final
-   audio data before triggering the stop event.
-
-   The stop event then calls saveRecording().
-*/
+// Stops the current recording.
+// The onstop event handles saving and cleanup.
 
 function stopRecording() {
 
     if (!mediaRecorder) return;
 
-    if (mediaRecorder.state === "inactive") return;
-
-    try {
+    if (mediaRecorder.state !== "inactive") {
 
         stopTimer();
 
-        pauseButton.disabled = true;
-
-        stopButton.disabled = true;
-
-        updateStatus(
-            "Preparing your recording...",
-            ""
-        );
+        updateStatus("Finishing recording...");
 
         mediaRecorder.stop();
 
-        console.info("Recording stopped.");
-
-    } catch (error) {
-
-        console.error(
-            "Could not stop recording:",
-            error
-        );
-
-        recordingFailed = true;
-
-        stopTimer();
-
-        releaseMicrophone();
-
-        mediaRecorder = null;
-
-        audioChunks = [];
-
-        resetRecordingButtons();
-
-        updateStatus(
-            "Could not finish the recording.",
-            "warning"
-        );
-
     }
 
 }
 
 
 /* ==================================================
-   14. GENERATE RECORDING FILENAME
+   23. BUTTON EVENT CONNECTIONS
    ================================================== */
 
-/*
-   Give each recording a unique filename.
-
-   Example:
-   terror-capture-2026-12-31T14-30-00-000Z.webm
-
-   This prevents recordings from having
-   identical default filenames.
-*/
-
-function generateRecordingFilename(extension) {
-
-    const timestamp = new Date()
-        .toISOString()
-        .replace(/[:.]/g, "-");
-
-    return "terror-capture-" +
-        timestamp +
-        "." +
-        extension;
-
-}
-
-
-/* ==================================================
-   15. DETERMINE FILE EXTENSION
-   ================================================== */
-
-/*
-   Match the downloaded file extension
-   to the actual audio format.
-*/
-
-function getFileExtension(audioType) {
-
-    const type = audioType.toLowerCase();
-
-    if (type.includes("ogg")) {
-
-        return "ogg";
-
-    }
-
-    if (type.includes("mp4")) {
-
-        return "m4a";
-
-    }
-
-    if (type.includes("webm")) {
-
-        return "webm";
-
-    }
-
-    return "audio";
-
-}
-
-
-/* ==================================================
-   16. SAVE AND DISPLAY RECORDING
-   ================================================== */
-
-/*
-   This function:
-
-   1. Combines the audio chunks.
-   2. Creates an audio file.
-   3. Creates a temporary playback URL.
-   4. Creates an audio player.
-   5. Creates a download link.
-*/
-
-function saveRecording() {
-
-
-    /* CHECK THAT AUDIO DATA EXISTS */
-
-    if (audioChunks.length === 0) {
-
-        updateStatus(
-            "No audio was captured. Try recording again.",
-            "warning"
-        );
-
-        resetRecordingButtons();
-
-        return;
-
-    }
-
-
-    /* IDENTIFY THE AUDIO FORMAT */
-
-    const audioType =
-        recordingMimeType ||
-        audioChunks.find(chunk => chunk.type)?.type ||
-        "audio/webm";
-
-
-    /* COMBINE AUDIO CHUNKS INTO ONE FILE */
-
-    const audioBlob = new Blob(audioChunks, {
-
-        type: audioType
-
-    });
-
-
-    /* CHECK FILE SIZE */
-
-    if (audioBlob.size === 0) {
-
-        updateStatus(
-            "The recording file is empty.",
-            "warning"
-        );
-
-        audioChunks = [];
-
-        resetRecordingButtons();
-
-        return;
-
-    }
-
-
-    /* RELEASE THE PREVIOUS TEMPORARY URL */
-
-    if (audioUrl) {
-
-        URL.revokeObjectURL(audioUrl);
-
-        audioUrl = null;
-
-    }
-
-
-    /* CREATE A NEW TEMPORARY AUDIO URL */
-
-    audioUrl = URL.createObjectURL(audioBlob);
-
-
-    /* CLEAR THE OLD PLAYBACK INTERFACE */
-
-    playbackArea.replaceChildren();
-
-
-    /* CREATE AUDIO PLAYER */
-
-    const audioPlayer =
-        document.createElement("audio");
-
-    audioPlayer.controls = true;
-
-    audioPlayer.preload = "metadata";
-
-    audioPlayer.src = audioUrl;
-
-
-    /* CREATE DOWNLOAD LINK */
-
-    const downloadLink =
-        document.createElement("a");
-
-    downloadLink.href = audioUrl;
-
-    const extension =
-        getFileExtension(audioType);
-
-    downloadLink.download =
-        generateRecordingFilename(extension);
-
-    downloadLink.textContent =
-        "Download Recording";
-
-    downloadLink.className =
-        "download-link";
-
-
-    /* ADD ELEMENTS TO THE PLAYBACK AREA */
-
-    playbackArea.appendChild(audioPlayer);
-
-    playbackArea.appendChild(downloadLink);
-
-
-    /* UPDATE RECORDING STATUS */
-
-    updateStatus(
-        "Recording ready to play or download.",
-        "success"
-    );
-
-
-    /* CLEAR RECORDED DATA FROM MEMORY */
-
-    audioChunks = [];
-
-
-    /* RESET RECORDING CONTROLS */
-
-    resetRecordingButtons();
-
-
-    /* RECORDING COMPLETED */
-
-    console.info(
-        "Recording saved successfully.",
-        {
-            fileSize: audioBlob.size,
-            format: audioType
-        }
-    );
-
-}
-
-
-/* ==================================================
-   17. CONNECT HTML BUTTONS
-   ================================================== */
-
-/*
-   Connect each HTML button to its function.
-
-   HTML button ID       JavaScript function
-
-   startRecording       startRecording()
-   pauseRecording       pauseRecording()
-   stopRecording        stopRecording()
-*/
+// Connects the HTML buttons to their functions.
 
 if (startButton) {
 
-    startButton.addEventListener(
-        "click",
-        startRecording
-    );
+    startButton.addEventListener("click", startRecording);
 
 }
 
 if (pauseButton) {
 
-    pauseButton.addEventListener(
-        "click",
-        pauseRecording
-    );
+    pauseButton.addEventListener("click", pauseRecording);
 
 }
 
 if (stopButton) {
 
-    stopButton.addEventListener(
-        "click",
-        stopRecording
-    );
+    stopButton.addEventListener("click", stopRecording);
 
 }
 
 
 /* ==================================================
-   18. COPYRIGHT YEAR
+   24. COPYRIGHT INFORMATION
    ================================================== */
 
-/*
-   Update the copyright year automatically.
+// Updates the copyright year automatically.
 
-   A dedicated HTML ID prevents accidentally
-   changing another paragraph in the footer.
-*/
+if (copyrightNotice) {
 
-function updateCopyrightYear() {
-
-    const copyrightElement =
-        document.getElementById("copyrightNotice");
-
-    if (copyrightElement) {
-
-        copyrightElement.textContent =
-            "© " +
-            new Date().getFullYear() +
-            " Terror Studio. All rights reserved.";
-
-    }
+    copyrightNotice.textContent =
+        `© ${new Date().getFullYear()} Terror Studio. All rights reserved.`;
 
 }
 
 
 /* ==================================================
-   19. APPLICATION INITIALIZATION
+   25. APPLICATION INITIALIZATION
    ================================================== */
 
-/*
-   This function prepares the application.
+// Prepares the application when the page loads.
 
-   It runs when the browser loads the JavaScript file.
-*/
+async function initializeApp() {
 
-function initializeApp() {
-
-    /* Update copyright year */
-
-    updateCopyrightYear();
-
-
-    /* Initialize timer */
-
-    resetTimer();
-
-
-    /* Set initial button states */
-
-    resetRecordingButtons();
-
-
-    /* Check audio support */
-
-    if (!checkAudioSupport()) {
-
-        updateStatus(
-            "Recording unavailable. Check browser support and HTTPS.",
-            "warning"
-        );
-
-    } else {
-
-        updateStatus(
-            "Ready to record.",
-            ""
-        );
-
-    }
-
-
-    /* Mark application as initialized */
+    if (TerrorCapture.initialized) return;
 
     TerrorCapture.initialized = true;
 
+    resetTimer();
 
-    /* Display application information in the console */
+    updateButtons(false);
 
-    console.info(
-        TerrorCapture.name +
-        " version " +
-        TerrorCapture.version +
-        " initialized successfully."
+    createRecordingNameInput();
+
+    if (!checkAudioSupport()) {
+
+        return;
+
+    }
+
+    updateStatus("Opening recording storage...");
+
+    try {
+
+        await openDatabase();
+
+        await renderRecordingLibrary();
+
+        updateStatus("Terror Capture is ready.");
+
+    } catch (error) {
+
+        console.error("Database initialization error:", error);
+
+        updateStatus("Recording storage could not be opened.");
+
+    }
+
+    console.log(
+        `${TerrorCapture.name} v${TerrorCapture.version} initialized.`
     );
 
 }
 
 
 /* ==================================================
-   20. APPLICATION CLEANUP
+   26. PAGE CLEANUP
    ================================================== */
 
-/*
-   Clean up microphone access and temporary files
-   when the user leaves or reloads the page.
+// Releases the microphone when the user leaves the page.
+// An unfinished recording is not saved during navigation.
 
-   This helps prevent unnecessary resource usage.
-*/
+window.addEventListener("pagehide", function () {
 
-window.addEventListener("pagehide", () => {
+    isStoppingForNavigation = true;
 
     recordingFailed = true;
 
     stopTimer();
 
-    if (
-        mediaRecorder &&
-        mediaRecorder.state !== "inactive"
-    ) {
+    if (mediaRecorder && mediaRecorder.state !== "inactive") {
 
-        try {
-
-            mediaRecorder.stop();
-
-        } catch (error) {
-
-            console.warn(
-                "Recording cleanup warning:",
-                error
-            );
-
-        }
+        mediaRecorder.stop();
 
     }
 
     releaseMicrophone();
 
-    if (audioUrl) {
+    clearPlaybackUrls();
 
-        URL.revokeObjectURL(audioUrl);
+    if (database) {
 
-        audioUrl = null;
+        database.close();
+
+        database = null;
 
     }
 
@@ -1248,22 +1244,19 @@ window.addEventListener("pagehide", () => {
 
 
 /* ==================================================
-   21. START THE APPLICATION
+   27. START APPLICATION
    ================================================== */
-
-/*
-   Start the application after the HTML has loaded.
-
-   The JavaScript connection is at the bottom
-   of index.html, so the HTML elements are available.
-*/
 
 initializeApp();
 
 
 /* ==================================================
-   END OF TERROR CAPTURE JAVASCRIPT
+   END OF TERROR CAPTURE AUDIO ENGINE v0.5.0
 
-   Version: 0.4.0
-   Owner: Terror Studio
+   BUILD IT.
+   UNDERSTAND IT.
+   OWN IT.
+   PROTECT IT.
+   FIX WHAT'S BROKEN.
+   MONETIZE IT.
    ================================================== */
