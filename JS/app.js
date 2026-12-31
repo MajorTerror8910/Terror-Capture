@@ -1,10 +1,10 @@
 
 /* ==================================================
    TERROR CAPTURE
-   MAIN JAVASCRIPT APPLICATION — AUDIO ENGINE
+   MAIN APPLICATION — AUDIO ENGINE
 
    Owner: Terror Studio
-   Version: 0.5.0
+   Version: 0.5.1
 
    BUILD IT.
    UNDERSTAND IT.
@@ -13,13 +13,20 @@
    FIX WHAT'S BROKEN.
    MONETIZE IT.
 
-   NEW IN VERSION 0.5.0:
-   1. Multiple saved recordings.
-   2. Recording names and timestamps.
-   3. Individual audio playback.
-   4. Individual recording downloads.
-   5. Delete individual recordings.
+   FEATURES:
+   1. Microphone recording.
+   2. Recording timer.
+   3. Pause and resume.
+   4. Multiple saved recordings.
+   5. Recording names and timestamps.
    6. IndexedDB browser storage.
+   7. Individual audio playback.
+   8. Individual downloads.
+   9. Individual recording deletion.
+
+   STORAGE NOTE:
+   IndexedDB stores recordings locally in the browser.
+   It is not cloud storage or cross-device synchronization.
    ================================================== */
 
 
@@ -30,7 +37,7 @@
 const TerrorCapture = {
     name: "Terror Capture",
     owner: "Terror Studio",
-    version: "0.5.0",
+    version: "0.5.1",
     initialized: false
 };
 
@@ -38,8 +45,6 @@ const TerrorCapture = {
 /* ==================================================
    2. HTML ELEMENT CONNECTIONS
    ================================================== */
-
-// These IDs must match the IDs in index.html.
 
 const recordingStatus = document.getElementById("recordingStatus");
 const recordingTimer = document.getElementById("recordingTimer");
@@ -56,36 +61,25 @@ const copyrightNotice = document.getElementById("copyrightNotice");
    3. RECORDING VARIABLES
    ================================================== */
 
-// MediaRecorder controls the microphone recording.
-
 let mediaRecorder = null;
 let audioStream = null;
 
-// Stores audio data while recording is in progress.
 let audioChunks = [];
 
-// Tracks recording time, including paused sessions.
 let recordingElapsedMs = 0;
 let recordingStartedAt = 0;
 let recordingInterval = null;
 
-// Tracks recording errors and navigation cleanup.
 let recordingFailed = false;
 let isStoppingForNavigation = false;
+let isSavingRecording = false;
 
-// Stores temporary playback URLs.
 let playbackUrls = [];
 
 
 /* ==================================================
    4. DATABASE CONFIGURATION
    ================================================== */
-
-// IndexedDB saves recordings inside the browser.
-//
-// Important:
-// This is local browser storage, not cloud storage.
-// Recordings are not automatically shared across devices.
 
 const DATABASE_NAME = "TerrorCaptureDatabase";
 const DATABASE_VERSION = 1;
@@ -95,10 +89,10 @@ let database = null;
 
 
 /* ==================================================
-   5. RECORDING TIMER
+   5. TIMER SYSTEM
    ================================================== */
 
-// Converts milliseconds into a readable timer.
+// Converts milliseconds into MM:SS or HH:MM:SS.
 
 function formatTime(milliseconds) {
 
@@ -121,10 +115,11 @@ function formatTime(milliseconds) {
     }
 
     return `${formattedMinutes}:${formattedSeconds}`;
+
 }
 
 
-// Updates the timer displayed on the page.
+// Updates the timer display.
 
 function updateTimer() {
 
@@ -139,6 +134,7 @@ function updateTimer() {
     }
 
     recordingTimer.textContent = formatTime(elapsed);
+
 }
 
 
@@ -151,10 +147,11 @@ function startTimer() {
     recordingStartedAt = performance.now();
 
     recordingInterval = setInterval(updateTimer, 250);
+
 }
 
 
-// Stops the timer and saves the elapsed time.
+// Stops the timer and preserves elapsed time.
 
 function stopTimer() {
 
@@ -173,10 +170,11 @@ function stopTimer() {
     }
 
     updateTimer();
+
 }
 
 
-// Resets the timer to zero.
+// Resets the timer.
 
 function resetTimer() {
 
@@ -191,14 +189,13 @@ function resetTimer() {
         recordingTimer.textContent = "00:00";
 
     }
+
 }
 
 
 /* ==================================================
    6. STATUS AND BUTTON CONTROLS
    ================================================== */
-
-// Updates the recording status message.
 
 function updateStatus(message) {
 
@@ -207,10 +204,9 @@ function updateStatus(message) {
         recordingStatus.textContent = message;
 
     }
+
 }
 
-
-// Updates button availability.
 
 function updateButtons(recording, paused = false) {
 
@@ -224,7 +220,9 @@ function updateButtons(recording, paused = false) {
 
         pauseButton.disabled = !recording;
 
-        pauseButton.textContent = paused ? "Resume Recording" : "Pause Recording";
+        pauseButton.textContent = paused
+            ? "Resume Recording"
+            : "Pause Recording";
 
     }
 
@@ -233,10 +231,9 @@ function updateButtons(recording, paused = false) {
         stopButton.disabled = !recording;
 
     }
+
 }
 
-
-// Restores the controls after recording ends.
 
 function resetRecordingButtons() {
 
@@ -246,24 +243,20 @@ function resetRecordingButtons() {
 
 
 /* ==================================================
-   7. MICROPHONE CLEANUP
+   7. MICROPHONE MANAGEMENT
    ================================================== */
-
-// Releases the microphone after recording.
 
 function releaseMicrophone() {
 
-    if (audioStream) {
+    if (!audioStream) return;
 
-        audioStream.getTracks().forEach(track => {
+    audioStream.getTracks().forEach(track => {
 
-            track.stop();
+        track.stop();
 
-        });
+    });
 
-        audioStream = null;
-
-    }
+    audioStream = null;
 
 }
 
@@ -272,15 +265,11 @@ function releaseMicrophone() {
    8. AUDIO SUPPORT CHECK
    ================================================== */
 
-// Checks whether the browser supports audio recording.
-
 function checkAudioSupport() {
 
     if (!window.isSecureContext) {
 
         updateStatus("Microphone access requires HTTPS or localhost.");
-
-        updateButtons(false);
 
         return false;
 
@@ -289,9 +278,7 @@ function checkAudioSupport() {
     if (!navigator.mediaDevices ||
         !navigator.mediaDevices.getUserMedia) {
 
-        updateStatus("Microphone recording is not supported by this browser.");
-
-        updateButtons(false);
+        updateStatus("Microphone recording is not supported.");
 
         return false;
 
@@ -301,13 +288,9 @@ function checkAudioSupport() {
 
         updateStatus("This browser does not support audio recording.");
 
-        updateButtons(false);
-
         return false;
 
     }
-
-    updateStatus("Ready to record.");
 
     return true;
 
@@ -317,8 +300,6 @@ function checkAudioSupport() {
 /* ==================================================
    9. AUDIO FORMAT SELECTION
    ================================================== */
-
-// Finds a recording format supported by the browser.
 
 function getRecordingOptions() {
 
@@ -331,11 +312,8 @@ function getRecordingOptions() {
     const formats = [
 
         "audio/webm;codecs=opus",
-
         "audio/webm",
-
         "audio/ogg;codecs=opus",
-
         "audio/mp4"
 
     ];
@@ -350,7 +328,6 @@ function getRecordingOptions() {
 
     }
 
-    // Allow the browser to select its default format.
     return {};
 
 }
@@ -359,8 +336,6 @@ function getRecordingOptions() {
 /* ==================================================
    10. ERROR MESSAGES
    ================================================== */
-
-// Converts common microphone errors into readable messages.
 
 function getRecordingErrorMessage(error) {
 
@@ -379,10 +354,10 @@ function getRecordingErrorMessage(error) {
             return "No microphone was found.";
 
         case "NotReadableError":
-            return "The microphone is already being used.";
+            return "The microphone is already in use.";
 
         case "SecurityError":
-            return "Microphone access was blocked by the browser.";
+            return "Microphone access was blocked.";
 
         case "AbortError":
             return "Microphone access was interrupted.";
@@ -396,11 +371,11 @@ function getRecordingErrorMessage(error) {
 
 
 /* ==================================================
-   11. INDEXEDDB DATABASE
+   11. OPEN DATABASE
    ================================================== */
 
-// Opens the database and creates the recording storage area
-// when the database is first created.
+// Opens IndexedDB and creates the recordings store
+// if it does not already exist.
 
 function openDatabase() {
 
@@ -408,7 +383,7 @@ function openDatabase() {
 
         if (!window.indexedDB) {
 
-            reject(new Error("IndexedDB is not supported by this browser."));
+            reject(new Error("IndexedDB is not supported."));
 
             return;
 
@@ -469,15 +444,13 @@ function openDatabase() {
    12. SAVE RECORDING TO DATABASE
    ================================================== */
 
-// Stores the audio file and its information in IndexedDB.
-
 function saveRecordingToDatabase(recording) {
 
     return new Promise((resolve, reject) => {
 
         if (!database) {
 
-            reject(new Error("Recording database is unavailable."));
+            reject(new Error("Database is unavailable."));
 
             return;
 
@@ -500,7 +473,7 @@ function saveRecordingToDatabase(recording) {
 
         request.onerror = function () {
 
-            reject(request.error || new Error("Recording could not be saved."));
+            reject(request.error || new Error("Recording could not save."));
 
         };
 
@@ -510,10 +483,8 @@ function saveRecordingToDatabase(recording) {
 
 
 /* ==================================================
-   13. READ RECORDINGS FROM DATABASE
+   13. READ SAVED RECORDINGS
    ================================================== */
-
-// Retrieves all saved recordings.
 
 function getSavedRecordings() {
 
@@ -521,7 +492,7 @@ function getSavedRecordings() {
 
         if (!database) {
 
-            reject(new Error("Recording database is unavailable."));
+            reject(new Error("Database is unavailable."));
 
             return;
 
@@ -558,10 +529,8 @@ function getSavedRecordings() {
 
 
 /* ==================================================
-   14. DELETE RECORDING FROM DATABASE
+   14. DELETE SAVED RECORDING
    ================================================== */
-
-// Deletes one recording using its database ID.
 
 function deleteRecordingFromDatabase(id) {
 
@@ -569,7 +538,7 @@ function deleteRecordingFromDatabase(id) {
 
         if (!database) {
 
-            reject(new Error("Recording database is unavailable."));
+            reject(new Error("Database is unavailable."));
 
             return;
 
@@ -592,7 +561,7 @@ function deleteRecordingFromDatabase(id) {
 
         request.onerror = function () {
 
-            reject(request.error || new Error("Recording could not be deleted."));
+            reject(request.error || new Error("Recording could not delete."));
 
         };
 
@@ -602,10 +571,8 @@ function deleteRecordingFromDatabase(id) {
 
 
 /* ==================================================
-   15. RECORDING FILE INFORMATION
+   15. RECORDING INFORMATION
    ================================================== */
-
-// Creates a readable date and time for a recording.
 
 function formatRecordingDate(timestamp) {
 
@@ -614,28 +581,7 @@ function formatRecordingDate(timestamp) {
 }
 
 
-// Determines a safe file extension from the audio format.
-
-function getFileExtension(mimeType) {
-
-    const type = (mimeType || "").toLowerCase();
-
-    if (type.includes("ogg")) return "ogg";
-
-    if (type.includes("mp4")) return "m4a";
-
-    if (type.includes("mpeg")) return "mp3";
-
-    if (type.includes("wav")) return "wav";
-
-    if (type.includes("webm")) return "webm";
-
-    return "audio";
-
-}
-
-
-// Creates a download-friendly filename.
+// Generates a safe download filename.
 
 function createRecordingFilename(name, mimeType) {
 
@@ -645,7 +591,15 @@ function createRecordingFilename(name, mimeType) {
         .replace(/_+/g, "_")
         .slice(0, 60) || "Terror_Capture_Recording";
 
-    const extension = getFileExtension(mimeType);
+    const type = (mimeType || "").toLowerCase();
+
+    let extension = "audio";
+
+    if (type.includes("ogg")) extension = "ogg";
+    else if (type.includes("mp4")) extension = "m4a";
+    else if (type.includes("mpeg")) extension = "mp3";
+    else if (type.includes("wav")) extension = "wav";
+    else if (type.includes("webm")) extension = "webm";
 
     return `${safeName}.${extension}`;
 
@@ -653,10 +607,10 @@ function createRecordingFilename(name, mimeType) {
 
 
 /* ==================================================
-   16. TEMPORARY PLAYBACK URL MANAGEMENT
+   16. PLAYBACK URL MANAGEMENT
    ================================================== */
 
-// Clears old playback URLs when the library is rebuilt.
+// Temporary URLs allow the browser to play saved Blob files.
 
 function clearPlaybackUrls() {
 
@@ -672,18 +626,71 @@ function clearPlaybackUrls() {
 
 
 /* ==================================================
-   17. RECORDING LIBRARY DISPLAY
+   17. RECORDING NAME INPUT
    ================================================== */
 
-// Creates the recording library inside the existing
-// recordingPlayback HTML container.
+// Creates the recording name input once.
+
+function createRecordingNameInput() {
+
+    if (!playbackContainer) return;
+
+    if (document.getElementById("recordingName")) return;
+
+    const label = document.createElement("label");
+
+    label.htmlFor = "recordingName";
+
+    label.textContent = "Recording name";
+
+    const input = document.createElement("input");
+
+    input.type = "text";
+
+    input.id = "recordingName";
+
+    input.placeholder = "Enter a name for your recording";
+
+    input.maxLength = 80;
+
+    input.autocomplete = "off";
+
+    playbackContainer.appendChild(label);
+
+    playbackContainer.appendChild(input);
+
+}
+
+
+// Uses the entered name or creates a default name.
+
+function getRecordingName() {
+
+    const input = document.getElementById("recordingName");
+
+    if (input && input.value.trim()) {
+
+        return input.value.trim();
+
+    }
+
+    return `Terror Capture ${new Date().toLocaleString()}`;
+
+}
+
+
+/* ==================================================
+   18. RECORDING LIBRARY DISPLAY
+   ================================================== */
 
 async function renderRecordingLibrary() {
 
     if (!playbackContainer) return;
 
+    // Clear previous playback URLs.
     clearPlaybackUrls();
 
+    // Rebuild the library container.
     playbackContainer.innerHTML = "";
 
     const heading = document.createElement("h3");
@@ -691,6 +698,9 @@ async function renderRecordingLibrary() {
     heading.textContent = "My Recordings";
 
     playbackContainer.appendChild(heading);
+
+    // Recreate the name input after clearing the container.
+    createRecordingNameInput();
 
     try {
 
@@ -724,7 +734,8 @@ async function renderRecordingLibrary() {
 
             const duration = document.createElement("p");
 
-            duration.textContent = `Duration: ${formatTime(recording.duration)}`;
+            duration.textContent =
+                `Duration: ${formatTime(recording.duration)}`;
 
             const audio = document.createElement("audio");
 
@@ -815,65 +826,10 @@ async function renderRecordingLibrary() {
 
 
 /* ==================================================
-   18. RECORDING NAME INPUT
-   ================================================== */
-
-// Creates a name field for the next recording.
-
-function getRecordingName() {
-
-    const input = document.getElementById("recordingName");
-
-    if (input && input.value.trim()) {
-
-        return input.value.trim();
-
-    }
-
-    return `Terror Capture ${new Date().toLocaleString()}`;
-
-}
-
-
-// Adds a recording name input above the library.
-
-function createRecordingNameInput() {
-
-    if (!playbackContainer) return;
-
-    if (document.getElementById("recordingName")) return;
-
-    const label = document.createElement("label");
-
-    label.htmlFor = "recordingName";
-
-    label.textContent = "Recording name";
-
-    const input = document.createElement("input");
-
-    input.type = "text";
-
-    input.id = "recordingName";
-
-    input.placeholder = "Enter a name for your recording";
-
-    input.maxLength = 80;
-
-    input.autocomplete = "off";
-
-    playbackContainer.appendChild(label);
-
-    playbackContainer.appendChild(input);
-
-}
-
-
-/* ==================================================
    19. SAVE FINISHED RECORDING
    ================================================== */
 
-// Combines the recorded audio chunks into one audio file,
-// then saves the file and information in IndexedDB.
+// Combines audio chunks into one Blob and saves it.
 
 async function saveFinishedRecording() {
 
@@ -885,42 +841,44 @@ async function saveFinishedRecording() {
 
     }
 
-    const mimeType =
-        (mediaRecorder && mediaRecorder.mimeType) ||
-        (audioChunks[0] && audioChunks[0].type) ||
-        "application/octet-stream";
+    if (isSavingRecording) return;
 
-    const audioBlob = new Blob(audioChunks, {
-        type: mimeType
-    });
-
-    if (audioBlob.size === 0) {
-
-        updateStatus("Recording was empty and could not be saved.");
-
-        audioChunks = [];
-
-        return;
-
-    }
-
-    const recording = {
-
-        name: getRecordingName(),
-
-        blob: audioBlob,
-
-        mimeType: audioBlob.type || mimeType,
-
-        duration: recordingElapsedMs,
-
-        createdAt: Date.now(),
-
-        fileSize: audioBlob.size
-
-    };
+    isSavingRecording = true;
 
     try {
+
+        const mimeType =
+            (mediaRecorder && mediaRecorder.mimeType) ||
+            (audioChunks[0] && audioChunks[0].type) ||
+            "application/octet-stream";
+
+        const audioBlob = new Blob(audioChunks, {
+            type: mimeType
+        });
+
+        if (audioBlob.size === 0) {
+
+            updateStatus("Recording was empty and could not be saved.");
+
+            return;
+
+        }
+
+        const recording = {
+
+            name: getRecordingName(),
+
+            blob: audioBlob,
+
+            mimeType: audioBlob.type || mimeType,
+
+            duration: recordingElapsedMs,
+
+            createdAt: Date.now(),
+
+            fileSize: audioBlob.size
+
+        };
 
         await saveRecordingToDatabase(recording);
 
@@ -930,13 +888,17 @@ async function saveFinishedRecording() {
 
     } catch (error) {
 
-        console.error("Save error:", error);
+        console.error("Recording save error:", error);
 
         updateStatus("Recording could not be saved. Check browser storage.");
 
-    }
+    } finally {
 
-    audioChunks = [];
+        audioChunks = [];
+
+        isSavingRecording = false;
+
+    }
 
 }
 
@@ -944,8 +906,6 @@ async function saveFinishedRecording() {
 /* ==================================================
    20. START RECORDING
    ================================================== */
-
-// Requests microphone permission and starts recording.
 
 async function startRecording() {
 
@@ -959,9 +919,19 @@ async function startRecording() {
 
     }
 
+    if (mediaRecorder && mediaRecorder.state !== "inactive") {
+
+        updateStatus("A recording is already active.");
+
+        return;
+
+    }
+
     try {
 
         recordingFailed = false;
+
+        isStoppingForNavigation = false;
 
         audioChunks = [];
 
@@ -972,15 +942,14 @@ async function startRecording() {
         updateStatus("Requesting microphone access...");
 
         audioStream = await navigator.mediaDevices.getUserMedia({
-
             audio: true
-
         });
 
         const options = getRecordingOptions();
 
         mediaRecorder = new MediaRecorder(audioStream, options);
 
+        // Collect audio data.
         mediaRecorder.ondataavailable = function (event) {
 
             if (event.data && event.data.size > 0) {
@@ -991,13 +960,12 @@ async function startRecording() {
 
         };
 
+        // Handle recording errors.
         mediaRecorder.onerror = function (event) {
 
             console.error("MediaRecorder error:", event.error);
 
             recordingFailed = true;
-
-            updateStatus("Recording error. Your recording may not be saved.");
 
             stopTimer();
 
@@ -1005,8 +973,11 @@ async function startRecording() {
 
             resetRecordingButtons();
 
+            updateStatus("Recording error. This recording may not be saved.");
+
         };
 
+        // Handle the end of recording.
         mediaRecorder.onstop = async function () {
 
             stopTimer();
@@ -1019,6 +990,8 @@ async function startRecording() {
 
                 audioChunks = [];
 
+                mediaRecorder = null;
+
                 return;
 
             }
@@ -1029,6 +1002,7 @@ async function startRecording() {
 
         };
 
+        // Start capturing audio.
         mediaRecorder.start();
 
         startTimer();
@@ -1059,8 +1033,6 @@ async function startRecording() {
 /* ==================================================
    21. PAUSE AND RESUME RECORDING
    ================================================== */
-
-// Pauses the current recording or resumes it.
 
 function pauseRecording() {
 
@@ -1099,9 +1071,6 @@ function pauseRecording() {
    22. STOP RECORDING
    ================================================== */
 
-// Stops the current recording.
-// The onstop event handles saving and cleanup.
-
 function stopRecording() {
 
     if (!mediaRecorder) return;
@@ -1122,8 +1091,6 @@ function stopRecording() {
 /* ==================================================
    23. BUTTON EVENT CONNECTIONS
    ================================================== */
-
-// Connects the HTML buttons to their functions.
 
 if (startButton) {
 
@@ -1148,8 +1115,6 @@ if (stopButton) {
    24. COPYRIGHT INFORMATION
    ================================================== */
 
-// Updates the copyright year automatically.
-
 if (copyrightNotice) {
 
     copyrightNotice.textContent =
@@ -1162,8 +1127,6 @@ if (copyrightNotice) {
    25. APPLICATION INITIALIZATION
    ================================================== */
 
-// Prepares the application when the page loads.
-
 async function initializeApp() {
 
     if (TerrorCapture.initialized) return;
@@ -1174,7 +1137,12 @@ async function initializeApp() {
 
     updateButtons(false);
 
-    createRecordingNameInput();
+    if (copyrightNotice) {
+
+        copyrightNotice.textContent =
+            `© ${new Date().getFullYear()} Terror Studio. All rights reserved.`;
+
+    }
 
     if (!checkAudioSupport()) {
 
@@ -1194,7 +1162,7 @@ async function initializeApp() {
 
     } catch (error) {
 
-        console.error("Database initialization error:", error);
+        console.error("Initialization error:", error);
 
         updateStatus("Recording storage could not be opened.");
 
@@ -1211,8 +1179,8 @@ async function initializeApp() {
    26. PAGE CLEANUP
    ================================================== */
 
-// Releases the microphone when the user leaves the page.
-// An unfinished recording is not saved during navigation.
+// Releases the microphone when leaving the page.
+// Unfinished recordings are discarded during navigation.
 
 window.addEventListener("pagehide", function () {
 
@@ -1251,7 +1219,9 @@ initializeApp();
 
 
 /* ==================================================
-   END OF TERROR CAPTURE AUDIO ENGINE v0.5.0
+   END OF TERROR CAPTURE AUDIO ENGINE
+
+   Version: 0.5.1
 
    BUILD IT.
    UNDERSTAND IT.
