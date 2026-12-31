@@ -4,7 +4,7 @@
    MAIN APPLICATION STYLESHEET
 
    Owner: Terror Studio
-   Version: 0.3.0
+   Version: 0.4.0
 
    BUILD IT.
    UNDERSTAND IT.
@@ -299,6 +299,7 @@ main {
 button {
     font-family: inherit;
     font-size: 14px;
+    font-weight: bold;
 
     min-height: 44px;
 
@@ -311,7 +312,8 @@ button {
 
     transition:
         background-color var(--transition-speed),
-        transform var(--transition-speed);
+        transform var(--transition-speed),
+        opacity var(--transition-speed);
 }
 
 /* Main red button */
@@ -407,6 +409,8 @@ button:disabled {
     margin: 20px 0;
 
     letter-spacing: 4px;
+
+    font-variant-numeric: tabular-nums;
 }
 
 
@@ -455,6 +459,33 @@ button:disabled {
     display: block;
     width: 100%;
     margin-top: 10px;
+}
+
+/* Download link created by JavaScript */
+.playback .download-link {
+    display: inline-block;
+
+    background-color: var(--color-red);
+    color: var(--color-white);
+
+    padding: 12px 20px;
+    margin-top: 15px;
+
+    border-radius: var(--radius-small);
+
+    font-size: 14px;
+    font-weight: bold;
+
+    text-decoration: none;
+
+    transition:
+        background-color var(--transition-speed),
+        color var(--transition-speed);
+}
+
+.playback .download-link:hover {
+    background-color: var(--color-orange);
+    color: var(--color-black);
 }
 
 
@@ -614,6 +645,7 @@ footer {
 footer p {
     color: var(--color-silver);
     font-size: 12px;
+    line-height: 1.8;
 }
 
 
@@ -651,8 +683,7 @@ footer p {
 
 /*
    Adjust the application for smaller screens.
-   Important for GitHub Mobile development
-   and visitors using smartphones.
+   Important for smartphone users.
 */
 
 @media (max-width: 600px) {
@@ -706,6 +737,10 @@ footer p {
         padding: 17px;
     }
 
+    .playback {
+        padding: 14px;
+    }
+
 }
 
 
@@ -739,5 +774,5 @@ select:focus-visible {
 
 /* ==================================================
    END OF TERROR CAPTURE STYLESHEET
-   VERSION 0.3.0
+   VERSION 0.4.0
    ================================================== */
