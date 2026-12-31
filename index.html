@@ -3,44 +3,59 @@
 <html lang="en">
 
 <head>
-    <!-- Character encoding -->
+
+    <!-- =========================================
+         1. DOCUMENT INFORMATION
+         ========================================= -->
+
     <meta charset="UTF-8">
 
-    <!-- Mobile and desktop responsiveness -->
+    <!-- Responsive layout for mobile and desktop -->
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
     <!-- Search engine description -->
     <meta name="description" content="Terror Capture by Terror Studio. Audio recording, voice capture, media management and AI interaction.">
 
+    <!-- Mobile browser theme -->
+    <meta name="theme-color" content="#111111">
+
     <!-- Browser tab title -->
     <title>Terror Capture | Terror Studio</title>
 
-    <!-- External CSS stylesheet -->
+    <!-- Main stylesheet -->
     <link rel="stylesheet" href="CSS/style.css">
+
 </head>
+
 
 <body>
 
-    <!-- =================================
-         HEADER
-         Main project branding
-         ================================= -->
+    <!-- =========================================
+         2. HEADER
+         Project branding
+         ========================================= -->
 
-    <header>
+    <header id="siteHeader">
+
         <h1>TERROR CAPTURE</h1>
+
         <p>A Terror Studio Technology Project</p>
+
     </header>
 
 
-    <!-- =================================
-         MAIN APPLICATION CONTENT
-         ================================= -->
+    <!-- =========================================
+         3. MAIN APPLICATION
+         ========================================= -->
 
-    <main>
+    <main id="mainContent">
 
-        <!-- WELCOME SECTION -->
 
-        <section class="welcome">
+        <!-- =====================================
+             3.1 WELCOME SECTION
+             ===================================== -->
+
+        <section class="welcome" id="welcome">
 
             <h2>Capture Your World.</h2>
 
@@ -52,20 +67,23 @@
         </section>
 
 
-        <!-- =================================
-             PROJECT FEATURES
-             ================================= -->
+        <!-- =====================================
+             3.2 APPLICATION FEATURES
+             ===================================== -->
+
 
         <!-- AUDIO CAPTURE -->
 
-        <section class="feature">
+        <section class="feature" id="audioCapture">
 
             <h2>Audio Capture</h2>
 
-            <p>Record, play and organise your audio.</p>
+            <p>
+                Record, play and organise your audio.
+            </p>
 
             <span class="status">
-                Recorder Interface Added
+                Recorder Interface Available
             </span>
 
         </section>
@@ -73,7 +91,7 @@
 
         <!-- VOICELINK -->
 
-        <section class="feature">
+        <section class="feature" id="voiceLink">
 
             <h2>VoiceLink</h2>
 
@@ -91,7 +109,7 @@
 
         <!-- AI VOICELINK -->
 
-        <section class="feature">
+        <section class="feature" id="aiVoiceLink">
 
             <h2>AI VoiceLink</h2>
 
@@ -107,11 +125,11 @@
         </section>
 
 
-        <!-- CAMERALINK AND FILE TRANSFER -->
+        <!-- CAMERA AND FILE TRANSFER -->
 
-        <section class="feature">
+        <section class="feature" id="cameraLink">
 
-            <h2>CameraLink & File Transfer</h2>
+            <h2>CameraLink &amp; File Transfer</h2>
 
             <p>
                 Connect devices and transfer your media.
@@ -124,16 +142,19 @@
         </section>
 
 
-        <!-- =================================
-             AUDIO RECORDER
-             JavaScript will control this section.
-             ================================= -->
+        <!-- =====================================
+             4. AUDIO RECORDER
+             JavaScript controls this interface.
+             ===================================== -->
 
-        <section class="recorder panel">
+        <section
+            class="recorder panel"
+            id="audioRecorder"
+            aria-labelledby="recorderTitle">
 
-            <!-- Recorder heading -->
-
-            <h2>Audio Recorder</h2>
+            <h2 id="recorderTitle">
+                Audio Recorder
+            </h2>
 
             <p>
                 Capture audio directly from your microphone.
@@ -142,23 +163,36 @@
 
             <!-- Recording status -->
 
-            <div id="recordingStatus" class="status">
+            <div
+                id="recordingStatus"
+                class="status"
+                role="status"
+                aria-live="polite">
+
                 Ready to record
+
             </div>
 
 
             <!-- Recording timer -->
 
-            <div id="recordingTimer" class="timer">
+            <div
+                id="recordingTimer"
+                class="timer"
+                role="timer"
+                aria-label="Recording duration">
+
                 00:00
+
             </div>
 
 
-            <!-- Recording buttons -->
+            <!-- Recording controls -->
 
             <div class="recorder-controls">
 
-                <!-- Start recording button -->
+
+                <!-- Start recording -->
 
                 <button
                     id="startRecording"
@@ -170,7 +204,7 @@
                 </button>
 
 
-                <!-- Pause recording button -->
+                <!-- Pause recording -->
 
                 <button
                     id="pauseRecording"
@@ -183,7 +217,7 @@
                 </button>
 
 
-                <!-- Stop recording button -->
+                <!-- Stop recording -->
 
                 <button
                     id="stopRecording"
@@ -198,41 +232,199 @@
             </div>
 
 
-            <!-- Audio playback area -->
+            <!-- Playback container -->
 
-            <div id="recordingPlayback" class="playback">
+            <div
+                id="recordingPlayback"
+                class="playback"
+                role="region"
+                aria-label="Recording playback"
+                aria-live="polite">
 
-                <p>Your recording will appear here.</p>
+                <p>
+                    Your recording will appear here.
+                </p>
 
             </div>
 
         </section>
 
+
+        <!-- =====================================
+             5. ABOUT AND OWNERSHIP
+             Project founder and business structure
+             ===================================== -->
+
+        <section
+            class="panel"
+            id="about"
+            aria-labelledby="aboutTitle">
+
+            <h2 id="aboutTitle">
+                About Terror Capture
+            </h2>
+
+            <p>
+                Terror Capture is a technology project
+                developed under Terror Studio.
+            </p>
+
+            <p>
+                Our mission is to build technology
+                that empowers creators to capture,
+                manage, protect and monetise their work.
+            </p>
+
+
+            <!-- PROJECT LEADERSHIP -->
+
+            <h3>Founder &amp; Leadership</h3>
+
+            <p>
+                <strong>Maja Moreki</strong>
+            </p>
+
+            <ul>
+
+                <li>
+                    Co-Founder of Black Terror
+                    (Joint Venture).
+                </li>
+
+                <li>
+                    Founder of Terror Studio.
+                </li>
+
+            </ul>
+
+
+            <!-- BUSINESS LOCATION -->
+
+            <h3>Location</h3>
+
+            <address>
+                Bekkersdal,<br>
+                Gauteng, 1779,<br>
+                South Africa.
+            </address>
+
+        </section>
+
+
+        <!-- =====================================
+             6. OFFICIAL CONTACT INFORMATION
+             Separate contacts for each business
+             ===================================== -->
+
+        <section
+            class="panel"
+            id="contact"
+            aria-labelledby="contactTitle">
+
+            <h2 id="contactTitle">
+                Contact Us
+            </h2>
+
+            <p>
+                Get in touch with our team
+                for business enquiries and support.
+            </p>
+
+
+            <!-- BLACK TERROR CONTACT -->
+
+            <div class="contact-item">
+
+                <h3>Black Terror</h3>
+
+                <p>
+                    Email:
+                    <a href="mailto:blackterror89@gmail.com">
+                        blackterror89@gmail.com
+                    </a>
+                </p>
+
+            </div>
+
+
+            <!-- TERROR STUDIO CONTACT -->
+
+            <div class="contact-item">
+
+                <h3>Terror Studio</h3>
+
+                <p>
+                    Email:
+                    <a href="mailto:terrorstudio89@gmail.com">
+                        terrorstudio89@gmail.com
+                    </a>
+                </p>
+
+            </div>
+
+
+            <!-- PHONE AND WHATSAPP -->
+
+            <div class="contact-item">
+
+                <h3>Phone / WhatsApp</h3>
+
+                <p>
+                    <a href="tel:+27640060984">
+                        064 006 0984
+                    </a>
+                </p>
+
+                <p>
+                    <a
+                        href="https://wa.me/27640060984"
+                        target="_blank"
+                        rel="noopener noreferrer">
+
+                        Contact via WhatsApp
+
+                    </a>
+                </p>
+
+            </div>
+
+        </section>
+
+
     </main>
 
 
-    <!-- =================================
-         FOOTER
-         Ownership and project principles
-         ================================= -->
+    <!-- =========================================
+         7. FOOTER
+         Ownership and project philosophy
+         ========================================= -->
 
-    <footer>
+    <footer id="siteFooter">
 
         <p>
-            BUILD IT. UNDERSTAND IT. OWN IT.
-            PROTECT IT. FIX WHAT'S BROKEN. MONETIZE IT.
+            BUILD IT.
+            UNDERSTAND IT.
+            OWN IT.
+            PROTECT IT.
+            FIX WHAT'S BROKEN.
+            MONETIZE IT.
         </p>
 
         <p>
-            © 2026 Terror Studio. All rights reserved.
+            &copy; 2026 Terror Studio.
+            All rights reserved.
         </p>
 
     </footer>
 
 
-    <!-- =================================
-         JAVASCRIPT APPLICATION CONNECTION
-         ================================= -->
+    <!-- =========================================
+         8. JAVASCRIPT CONNECTION
+
+         File location: JS/app.js
+
+         This file controls application functionality.
+         ========================================= -->
 
     <script src="JS/app.js"></script>
 
